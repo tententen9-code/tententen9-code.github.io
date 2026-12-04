@@ -138,12 +138,9 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <p id="stage" class="muted" role="status"></p>
 <progress id="day" max="1" value="0" aria-label="ความคืบหน้าการนั่งรอบนี้"></progress>
 <p id="cheer" role="status"></p>
-<div class="row" id="bellRow" role="group" aria-label="ความถี่เสียงระฆังระหว่างนั่ง" style="align-items:center"><span class="muted">ระฆังระหว่างนั่ง</span><button id="slower">ช้าลง</button><b id="bellVal" style="min-width:7rem;color:var(--gold)"></b><button id="faster">เร็วขึ้น</button></div>
-<div class="row" id="tryRow"><button id="tryMid">ฟังเสียงระฆังระหว่างนั่ง</button><button id="tryEnd">ฟังเสียงระฆังจบ</button></div>
-<div class="row" id="bgRow" style="align-items:center"><span class="muted">เสียงพื้นหลัง</span><button id="bgRain" aria-pressed="false">ฝนตกเบา ๆ</button><button id="bgTry">ฟังตัวอย่าง</button><label class="muted">ความดัง <input id="bgVol" type="range" min="1" max="10" style="accent-color:var(--water);vertical-align:middle"></label></div>
 <button class="main" id="go"></button>
 <button id="vibe" aria-pressed="true"></button>
-<p class="muted">นั่งสบาย ๆ หายใจตามวงเท่าที่สบาย ถ้าอึดอัดหรือเวียนหัว ให้หยุดกลั้นและหายใจตามธรรมชาติ ใจลอยก็แค่รู้ แล้วกลับมา ล็อคหน้าจอได้ เสียงระฆังยังดังตามเวลา ระบบสะสมให้ทุกนาทีที่ครบ แม้หยุดก่อนเวลา นั่งครบแล้วเลือกได้ว่าจะเพิ่มเวลาหรือใช้เวลาเดิม</p>
+<p class="muted">นั่งสบาย ๆ หายใจตามวงเท่าที่สบาย ถ้าอึดอัดหรือเวียนหัว ให้หยุดกลั้นและหายใจตามธรรมชาติ ใจลอยก็แค่รู้ แล้วกลับมา ล็อคหน้าจอได้ ครบเวลาจะตีระฆัง 3 ครั้ง ระบบสะสมให้ทุกนาทีที่ครบ แม้หยุดก่อนเวลา นั่งครบแล้วเลือกได้ว่าจะเพิ่มเวลาหรือใช้เวลาเดิม</p>
 </section>
 
 <section id="choose" hidden>
@@ -234,11 +231,11 @@ function credit(){
   const d=data.days[today()]||={b:0,m:0};d.m+=full-run.saved;run.saved=full;persist();render()}}
 function stop(keep){clearInterval(run.id);run=null;if(!keep)killAudio();calm();render();report()}
 function tick(){credit();const left=Math.ceil((run.end-Date.now())/1000);
- if(left<=0){const len=Math.round((run.end-run.start)/6e4);stop(1);calmness(1);if(!audioOk)bell();buzz();finish(len)}else{fade((Date.now()-run.start)/1000);$('day').value=1-(run.end-Date.now())/(run.end-run.start);$('clock').textContent=fmt(left);calmness(Math.max(.001,1-(run.end-Date.now())/(run.end-run.start)))}}
+ if(left<=0){const len=Math.round((run.end-run.start)/6e4);stop(1);calmness(1);if(!audioOk)[0,4500,9000].forEach(d=>setTimeout(bell,d));buzz();finish(len)}else{fade((Date.now()-run.start)/1000);$('day').value=1-(run.end-Date.now())/(run.end-run.start);$('clock').textContent=fmt(left);calmness(Math.max(.001,1-(run.end-Date.now())/(run.end-run.start)))}}
 $('go').onclick=()=>{
  if(run){credit();stop();fade(0);return calmness(0)}
  const len=data.goal,start=Date.now();$('choose').hidden=true;$('feel').hidden=true;
- run={start,end:start+len*6e4,saved:0};playAudio(0,len*60,true);$('go').textContent='หยุด';run.id=setInterval(tick,250);render();breathe();tick()};
+ run={start,end:start+len*6e4,saved:0};playAudio(len*60);$('go').textContent='หยุด';run.id=setInterval(tick,250);render();breathe();tick()};
 // จังหวะหายใจ (วินาที): เข้า, กลั้น, ออก, ขนาดวง
 const OUTER=1,INNER=.817;
 const rhythm=[[4,2,4,OUTER],[4,2,4,INNER],[3,2,3,INNER],...[3.2,3.4,3.6,3.8,4].map(x=>[x,1,x,INNER])];
@@ -334,54 +331,25 @@ let ac;
 function bell(){try{ac||=new AudioContext();ac.resume()}catch(e){return}
  [528,1056].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.2/(i*3+1),t);g.gain.exponentialRampToValueAtTime(.001,t+3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+3)})}
 
-// ===== เสียงระฆังที่เล่นต่อได้แม้ล็อคหน้าจอ =====
-// สร้างไฟล์เสียงทั้งรอบ (เงียบ + ระฆังตามจังหวะ) แล้วเล่นผ่าน <audio> ระบบจึงถือว่าแอปกำลังเล่นเสียงอยู่ และไม่หยุดแอปเมื่อจอล็อค
-const SR=8000,STEPS=[0,15,10,5,3,2,1,.5,-1]; // -1 = ต่อเนื่อง ไม่มีช่วงเงียบ // นาที: 0 = ไม่ตีระหว่างนั่ง
-const bellStep=()=>STEPS.includes(data.bell)?data.bell:5;
-let bellTpl,au=new Audio(),auUrl,audioOk=true;
+// ===== เสียงจบรอบ: ระฆัง 3 ครั้ง =====
+// สร้างไฟล์เสียงทั้งรอบ (เงียบ แล้วตีระฆัง 3 ครั้งตอนครบเวลา) เล่นผ่าน <audio> เพื่อให้ระบบถือว่าแอปกำลังเล่นเสียง และไม่หยุดแอปตอนล็อคจอ
+const SR=8000;let bellTpl,au=new Audio(),auUrl,audioOk=true;
 function tpl(){if(bellTpl)return bellTpl;const n=SR*5;bellTpl=new Float32Array(n);
  [[528,.5,1],[1056,.22,1.6],[1584,.1,2.4],[1330,.06,2.8]].forEach(([f,a,d])=>{for(let i=0;i<n;i++){const t=i/SR;bellTpl[i]+=a*Math.sin(2*Math.PI*f*t)*Math.exp(-t*d*1.1)}});
  for(let i=0;i<80;i++)bellTpl[i]*=i/80;return bellTpl}
-let tplC;
-function tplCont(){if(tplC)return tplC;const n=SR*12;tplC=new Float32Array(n);
- [[528,.5,1],[1056,.22,1.3],[1584,.1,1.6]].forEach(([f,a,d])=>{for(let i=0;i<n;i++){const t=i/SR;tplC[i]+=a*Math.sin(2*Math.PI*f*t)*Math.exp(-t*d*.3)}});
- for(let i=0;i<400;i++)tplC[i]*=i/400;return tplC}
-function rainGen(){let y=0,dp=0,ph=Math.random()*6;return i=>{const w=Math.random()*2-1;y+=.8*(w-y);if(Math.random()<.0015)dp=.5+Math.random()*.5;const d=dp*(Math.random()*2-1)*.6;dp*=.85;
- const m=1+.18*Math.sin(i/SR*.7+ph)+.1*Math.sin(i/SR*.23);return(y*.7+(w-y)*.3+d)*m}}
-const bgVol=()=>data.bgv||.5;
-function makeWav(from,to,startBell){
- const sec=to-from,n=Math.ceil((sec+5)*SR),px=new Uint8Array(44+n),v=new DataView(px.buffer),w=(o,t)=>[...t].forEach((c,i)=>px[o+i]=c.charCodeAt(0));
+function makeWav(sec){
+ const n=Math.ceil((sec+14)*SR),px=new Uint8Array(44+n),v=new DataView(px.buffer),w=(o,t)=>[...t].forEach((c,i)=>px[o+i]=c.charCodeAt(0));
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
  px.fill(128,44);
- if(data.bg==='rain'){const g=rainGen(),k=60*bgVol();for(let i=0;i<n;i++)px[44+i]=Math.max(0,Math.min(255,128+Math.round(g(i)*k)))}
- const T=tpl(),ring=(t,g,U=T)=>{const s=44+Math.round(t*SR);for(let i=0;i<U.length&&s+i<px.length;i++)px[s+i]=Math.max(0,Math.min(255,px[s+i]+Math.round(U[i]*g*110)))};
- const bs=bellStep(),st=bs*60;
- if(startBell)ring(0,1);
- if(bs<0){const C=tplCont();for(let t=startBell?3:0;t<sec-2;t+=3)ring(t,.5,C)}
- else if(st)for(let t=Math.ceil((from+1)/st)*st;t<to-15;t+=st)ring(t-from,.6);
- ring(sec,1);
+ const T=tpl();[0,4.5,9].forEach(d=>{const s=44+Math.round((sec+d)*SR);for(let i=0;i<T.length&&s+i<px.length;i++)px[s+i]=Math.max(0,Math.min(255,px[s+i]+Math.round(T[i]*110)))});
  return new Blob([px],{type:'audio/wav'})}
-function playAudio(from,to,startBell){
- const old=auUrl;auUrl=URL.createObjectURL(makeWav(from,to,startBell));au.src=auUrl;if(old)URL.revokeObjectURL(old);
- audioOk=true;const p=au.play();if(p)p.catch(()=>{audioOk=false;if(startBell)bell()})}
+function playAudio(sec){
+ const old=auUrl;auUrl=URL.createObjectURL(makeWav(sec));au.src=auUrl;if(old)URL.revokeObjectURL(old);
+ audioOk=true;const p=au.play();if(p)p.catch(()=>{audioOk=false})}
 function killAudio(){au.pause();au.removeAttribute('src');au.load();if(auUrl){URL.revokeObjectURL(auUrl);auUrl=null}}
 function userStop(){if(run){credit();stop();fade(0);calmness(0)}}
 if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:'กำลังนั่งสมาธิ',artist:'ไอ้ก้าง',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
  ['pause','stop'].forEach(a=>navigator.mediaSession.setActionHandler(a,userStop))}catch(e){}
-// ปุ่มปรับความถี่ ใช้ได้ทั้งก่อนและระหว่างนั่ง (ระหว่างนั่งจะสร้างเสียงส่วนที่เหลือใหม่)
-function bellUi(){const s=bellStep(),i=STEPS.indexOf(s);$('bellVal').textContent=s<0?'ต่อเนื่อง':s?'ทุก '+(s<1?'30 วินาที':s+' นาที'):'ไม่ตี';$('slower').disabled=i<=0;$('faster').disabled=i>=STEPS.length-1}
-function nudge(d){const i=STEPS.indexOf(bellStep())+d;if(i<0||i>=STEPS.length)return;data.bell=STEPS[i];persist();bellUi();if(!run&&data.bell)previewMid();
- if(run){const now=(Date.now()-run.start)/1000,end=(run.end-run.start)/1000;if(end-now>20)playAudio(now,end,false)}}
-function preview(g,U){try{ac||=new AudioContext();ac.resume();const T=U||tpl(),b=ac.createBuffer(1,T.length,SR);b.copyToChannel(T,0);const x=ac.createBufferSource(),n=ac.createGain();n.gain.value=g*.86;x.buffer=b;x.connect(n).connect(ac.destination);x.start()}catch(e){}}
-function previewMid(){if(bellStep()<0)[0,1,2,3].forEach(k=>setTimeout(()=>preview(.5,tplCont()),k*3000));else preview(.6)}
-$('tryMid').onclick=previewMid;$('tryEnd').onclick=()=>preview(1);
-function rebuild(){if(run){const now=(Date.now()-run.start)/1000,end=(run.end-run.start)/1000;if(end-now>20)playAudio(now,end,false)}}
-let pv;function previewRain(){try{if(pv){pv.stop();pv=null;return}ac||=new AudioContext();ac.resume();const n=SR*12,b=ac.createBuffer(1,n,SR),a=b.getChannelData(0),g=rainGen(),k=60*bgVol()/128;
- for(let i=0;i<n;i++)a[i]=g(i)*k*Math.min(1,i/SR,(n-i)/SR);const x=ac.createBufferSource();x.buffer=b;x.connect(ac.destination);x.onended=()=>{if(pv===x)pv=null};x.start();pv=x}catch(e){}}
-function bgUi(){$('bgRain').setAttribute('aria-pressed',data.bg==='rain');$('bgVol').value=Math.round(bgVol()*10)}
-$('bgRain').onclick=()=>{data.bg=data.bg==='rain'?'':'rain';persist();bgUi();rebuild()};
-$('bgTry').onclick=previewRain;$('bgVol').oninput=e=>{data.bgv=e.target.value/10;persist()};$('bgVol').onchange=rebuild;bgUi();
-$('slower').onclick=()=>nudge(-1);$('faster').onclick=()=>nudge(1);bellUi();
 const quotes=['หายใจเข้า รู้ตัว หายใจออก ปล่อยวาง','ลมหายใจยาวก็รู้ สั้นก็รู้','ความคิดมาได้ ก็ไปได้ ไม่ต้องตามทุกเรื่อง','ใจลอยแล้วรู้ตัว ก็คือได้ฝึกสติแล้ว','ไม่ต้องบังคับลม แค่เฝ้าดู','วันละนิด สะสมไปเรื่อย ๆ','ใจดีกับตัวเองบ้าง วันนี้คุณพยายามแล้ว'];
 $('quote').textContent=quotes[Math.floor(Date.now()/864e5)%quotes.length];
 document.addEventListener('visibilitychange',()=>{if(run)tick();else render()});
