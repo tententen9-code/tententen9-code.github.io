@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f7d70"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}body{margin:0}[hidden]{display:none!important}</style>
+</head><body>
+<title>ไอ้ก้าง นั่งสมาธิ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Trirong:wght@500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap">
+<style>
+/* layout: คอลัมน์เดียวแบบแอปมือถือ — ข้อเตือนสติ, แท็บ, พื้นที่ฝึก, สรุป */
+:root{--bg:#eaf1ee;--surface:#fbfdfc;--fg:#17332f;--muted:#55706a;--water:#2f7d70;--lotus:#b8456f;--line:#cbdcd6;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f201e;--surface:#17302c;--fg:#e4f0ec;--muted:#9bb8b0;--water:#6fc2b1;--lotus:#ee92b3;--line:#2c4a44;--on:#0f201e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f201e;--surface:#17302c;--fg:#e4f0ec;--muted:#9bb8b0;--water:#6fc2b1;--lotus:#ee92b3;--line:#2c4a44;--on:#0f201e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.7 "IBM Plex Sans Thai Looped",sans-serif}
+main{max-width:30rem;margin:auto;padding-block:24px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:Trirong,serif;margin:0;line-height:1.5;text-wrap:balance}
+h1{font-size:1.15rem;color:var(--water)}h2{font-size:1.25rem}
+p{margin:0}.muted{color:var(--muted);font-size:.9rem}
+#quote{font:500 1.45rem/1.7 Trirong,serif;margin-top:8px}
+button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--lotus);outline-offset:2px}
+button[aria-pressed="true"]{border-color:var(--water);background:var(--water);color:var(--on)}
+.main{background:var(--lotus);border-color:var(--lotus);color:var(--on);font-weight:600;padding:11px 36px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+nav button{padding:8px 4px;font-size:.9rem}
+#flower{width:180px;height:120px}
+#flower path{fill:var(--lotus);stroke:var(--surface);stroke-width:1.5}
+#flower ellipse{fill:var(--water)}
+progress{width:100%;height:12px;accent-color:var(--water)}
+#quests li,#badges li{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#quests button,#badges span+span{flex:none}
+#quests button:disabled{cursor:default}
+.locked{color:var(--muted)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center}
+.pond{position:relative;width:240px;height:240px;max-width:100%;display:grid;place-items:center}
+.pond i{position:absolute;inset:0;border:1px solid var(--water);border-radius:50%;opacity:.25}
+.pond i+i{inset:22px;opacity:.45}
+#orb{position:absolute;inset:44px;border-radius:50%;background:var(--water);opacity:.28;transform:scale(.6);transition:transform 1s ease-in-out}
+.label{position:relative;font:600 1.4rem Trirong,serif}
+#man{position:relative;width:200px;height:200px;max-width:100%}
+#man .bones{fill:none;stroke:var(--fg);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.pond .air{transition:filter .3s linear;position:absolute;inset:0;border-radius:50%;background:var(--water);opacity:.7;transform:scale(.05)}
+#man .mat{fill:var(--lotus);opacity:.5}
+:root{--glow:#e0a526}
+#man{overflow:visible}
+#man .bones{transform:translateY(calc(var(--calm,0)*-14px));transition:transform 1.5s linear}
+#man .halo{fill:var(--glow);stroke:none;opacity:var(--calm,0);transition:opacity 1.5s linear}
+#man .ripples{fill:none;stroke:var(--water);stroke-width:1.5;opacity:var(--calm,0)}
+#man .ripples ellipse{opacity:0;transform-origin:100px 172px}
+#man .sparks{fill:var(--glow);opacity:calc(var(--calm,0)*2 - .6);transition:opacity 1.5s linear}
+#man .sparks circle{opacity:0}
+#man.calming .ripples ellipse{animation:ripple 9s ease-out infinite}
+#man.calming .sparks circle{animation:drift 8s ease-in-out infinite}
+#man .ripples ellipse:nth-child(2),#man .sparks circle:nth-child(3n+2){animation-delay:3s}
+#man .ripples ellipse:nth-child(3),#man .sparks circle:nth-child(3n){animation-delay:5.5s}
+@keyframes ripple{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes drift{0%{transform:translateY(8px);opacity:0}40%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#man .sparks circle{animation:none!important;opacity:.8}#man .ripples ellipse{animation:none!important}}
+.invite{font:500 1.05rem/1.8 Trirong,serif;color:var(--water);text-wrap:balance}
+#result{width:100%;display:flex;flex-direction:column;gap:12px}
+summary{cursor:pointer}
+#picks button{min-width:3.2rem}
+button:disabled{opacity:.55;cursor:default}
+#custom{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 8px;width:4.5rem}
+#deep{width:100%;display:flex;flex-direction:column;gap:8px}
+#man .master{display:none}
+#man.prana .master{display:inline}
+#man.prana .mat{display:none}
+#man .seat path{fill:var(--lotus);stroke:var(--surface);stroke-width:1.5;opacity:.85}
+#man .bones .bud2{fill:var(--lotus);stroke:var(--fg);stroke-width:2}
+#man .flow ellipse{fill:none;stroke:var(--water);stroke-width:8;stroke-linecap:round;stroke-dasharray:110 90 8 24 8 140}
+#man .flow .second{stroke:var(--lotus)}
+#man:not(.high) .flow .second{display:none}
+#man.prana.calming .flow ellipse{animation:flow 7s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-380}}
+@media (prefers-reduced-motion:reduce){#man .flow ellipse{animation:none!important}}
+#clock{font:500 2.2rem Trirong,serif;font-variant-numeric:tabular-nums}
+textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%;box-sizing:border-box;min-height:80px}
+ul{list-style:none;margin:0;padding:0;width:100%;text-align:left}
+li{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
+.stats{display:flex;justify-content:space-around;text-align:center}
+.stats b{display:block;font:600 1.6rem Trirong,serif;color:var(--water)}
+@media (prefers-reduced-motion:reduce){#orb{transition:none}}
+</style>
+<main>
+<header><h1>ไอ้ก้าง นั่งสมาธิ</h1><p id="quote"></p></header>
+
+<section>
+<h2 id="title"></h2>
+<p class="invite">ได้เวลาหยุดพัก<br>ตั้งหลักสมาธิสักครู่</p>
+<div class="row" id="picks" role="group" aria-label="เลือกเวลานั่ง"><button data-m="1">1</button><button data-m="3">3</button><button data-m="5">5</button><button data-m="10">10</button><button data-m="15">15</button><button data-m="20">20</button><button data-m="30">30</button></div>
+<label class="muted">หรือกำหนดเอง <input id="custom" type="number" min="1" max="60" inputmode="numeric"> นาที</label>
+<div class="pond"><i></i><i></i><b class="air"></b>
+<svg id="man" viewBox="0 0 200 200" role="img" aria-label="ตัวก้างนั่งสมาธิดูลมหายใจ">
+<g class="ripples"><ellipse cx="100" cy="172" rx="70" ry="10"/><ellipse cx="100" cy="172" rx="70" ry="10"/><ellipse cx="100" cy="172" rx="70" ry="10"/></g>
+<g class="sparks"><circle cx="44" cy="132" r="3"/><circle cx="160" cy="120" r="2.5"/><circle cx="55" cy="72" r="2"/><circle cx="148" cy="62" r="3"/><circle cx="34" cy="100" r="2"/><circle cx="170" cy="86" r="2"/></g>
+<ellipse class="mat" cx="100" cy="172" rx="66" ry="8"/>
+<g class="master seat"><path transform="rotate(-78 100 190)" d="M100 190C86 180 88 166 100 156C112 166 114 180 100 190Z"/><path transform="rotate(78 100 190)" d="M100 190C86 180 88 166 100 156C112 166 114 180 100 190Z"/><path transform="rotate(-52 100 190)" d="M100 190C86 180 88 166 100 156C112 166 114 180 100 190Z"/><path transform="rotate(52 100 190)" d="M100 190C86 180 88 166 100 156C112 166 114 180 100 190Z"/><path transform="rotate(-26 100 190)" d="M100 190C86 180 88 166 100 156C112 166 114 180 100 190Z"/><path transform="rotate(26 100 190)" d="M100 190C86 180 88 166 100 156C112 166 114 180 100 190Z"/><path transform="rotate(0 100 190)" d="M100 190C86 180 88 166 100 156C112 166 114 180 100 190Z"/></g>
+<g class="bones">
+<g class="halo"><circle cx="100" cy="54" r="40" opacity=".35"/><circle cx="100" cy="54" r="31" opacity=".6"/></g>
+<path d="M100 76V138"/>
+<path d="M100 138L48 160L118 170M100 138L152 160L82 170"/>
+<g class="top"><path class="master bud2" d="M100 29C89 22 91 11 100 3C109 11 111 22 100 29Z"/><circle cx="100" cy="54" r="22"/><path d="M89 52q4 4 8 0M103 52q4 4 8 0M92 63q8 6 16 0" stroke-width="2.5"/></g>
+<path class="armL" d="M100 90L72 116L58 152"/>
+<path class="armR" d="M100 90L128 116L142 152"/>
+</g>
+<g class="master flow"><ellipse cx="100" cy="112" rx="106" ry="42" transform="rotate(-18 100 112)"/><ellipse class="second" cx="100" cy="112" rx="106" ry="42" transform="rotate(18 100 112)"/></g>
+</svg>
+</div>
+<span id="clock" role="timer"></span>
+<p id="stage" class="muted" role="status"></p>
+<progress id="day" max="1" value="0" aria-label="ความคืบหน้าการนั่งรอบนี้"></progress>
+<p id="cheer" role="status"></p>
+<button class="main" id="go"></button>
+<p class="muted">นั่งสบาย ๆ หายใจตามวงเท่าที่สบาย ถ้าอึดอัดหรือเวียนหัว ให้หยุดกลั้นและหายใจตามธรรมชาติ ใจลอยก็แค่รู้ แล้วกลับมา เปิดหน้าจอไว้ระหว่างนั่ง ระบบสะสมให้ทุกนาทีที่ครบ แม้หยุดก่อนเวลา นั่งครบแล้วเลือกได้ว่าจะเพิ่มเวลาหรือใช้เวลาเดิม</p>
+</section>
+
+<section id="choose" hidden>
+<h2 id="chooseTitle" tabindex="-1"></h2>
+<p>ครั้งต่อไปจะนั่งกี่นาที</p>
+<div class="row"><button class="main" id="more"></button><button id="same"></button></div>
+</section>
+
+<section id="feel" hidden>
+<h2 id="feelTitle" tabindex="-1">ขณะนั่งรู้สึกอย่างไร</h2>
+<div class="row" id="moods"><button class="early" aria-pressed="false">สงบ</button><button class="later" aria-pressed="false" hidden>เคลิ้มง่วง</button><button class="later" aria-pressed="false" hidden>เหมือนหลับวูบ</button><button aria-pressed="false">ผ่อนคลาย</button><button class="early" aria-pressed="false">ใจลอย</button><button class="early" aria-pressed="false">ง่วง</button><button class="early" aria-pressed="false">ฟุ้งซ่าน</button><button class="early" aria-pressed="false">อึดอัด</button><button aria-pressed="false">ปวดเมื่อย</button><button class="later" aria-pressed="false" hidden>คิดตลอด</button><button class="bud" aria-pressed="false" hidden>เบื่อ</button><button class="bud" aria-pressed="false" hidden>ขี้เกียจนั่ง</button><button class="bud" aria-pressed="false" hidden>ไม่รู้จะทำไปทำไม</button></div>
+<div id="deep" hidden><p>บันทึกขั้นลมปราณ (เลือกข้อที่เกิดขึ้น)</p>
+<div class="row" id="topics"><button aria-pressed="false">รู้สึกถึงลมต่อเนื่องเกิน 1 นาที</button><button aria-pressed="false">รู้สึกถึงร่างกายต่อเนื่อง 1 นาที</button><button aria-pressed="false">รู้สึกถึงร่างกาย/ลมหายใจ สลับกับการคิด ตลอดการนั่ง</button><button aria-pressed="false">รู้สึกเป็นสุข เพลิน ระหว่างนั่ง</button></div></div>
+<textarea id="note" maxlength="500" aria-label="เล่าความรู้สึกขณะนั่ง" placeholder="เล่าสั้น ๆ ว่าระหว่างนั่งสังเกตเห็นอะไร"></textarea>
+<div class="row"><button class="main" id="save">บันทึกความรู้สึก</button><button id="skip">ข้าม</button></div>
+<p id="msg" role="status" class="muted"></p>
+</section>
+
+<section id="report">
+<h2>ผลการเปลี่ยนแปลงเมื่อบัวขึ้นระดับ</h2>
+<p id="lock"></p>
+<button id="demo">ดูตัวอย่างผลวิเคราะห์</button>
+<div class="row" id="tabs"></div>
+<div id="result" hidden></div>
+</section>
+
+<section id="history" hidden>
+<h2>บันทึกความรู้สึกล่าสุด</h2>
+<ul id="log"></ul>
+<p class="muted">บันทึกเก็บในเบราว์เซอร์ของเครื่องนี้</p>
+</section>
+
+<div class="stats"><div><b id="nTotal">0</b>นาทีสะสม</div><div><b id="nDays">0</b>วันต่อเนื่อง</div><div><b id="nMet">0</b>ภารกิจสำเร็จ</div></div>
+
+<section>
+<h2 id="level"></h2>
+<svg id="flower" viewBox="0 0 180 120" role="img" aria-label="ดอกบัวของคุณ"></svg>
+<progress id="bar" aria-label="ความคืบหน้าสู่ระดับถัดไป"></progress>
+<p class="muted" id="next"></p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let data={days:{},log:[]};
+try{const s=JSON.parse(localStorage.getItem('sati'));if(s&&s.days)data=s}catch(e){}
+const persist=()=>{try{localStorage.setItem('sati',JSON.stringify(data))}catch(e){$('cheer').textContent='เบราว์เซอร์นี้ไม่ยอมเก็บข้อมูล เวลาสะสมจะหายเมื่อปิดหน้า'}};
+const key=d=>d.toLocaleDateString('en-CA'),today=()=>key(new Date());
+const FIRST=1,MAX=60;
+const met=d=>!!d&&d.m>=(d.g||FIRST);
+if(!data.goal){const e=Object.entries(data.days).sort();data.goal=e.length&&e.at(-1)[1].g||FIRST;data.done=e.filter(x=>met(x[1])).length}
+function streak(){const day=new Date();let n=0,gap=0;
+ for(let i=0;i<3660&&gap<2;i++){const d=data.days[key(day)];
+  if(d&&d.m>0){n++;gap=0}else if(i)gap++;
+  day.setDate(day.getDate()-1)}return n}
+const levels=[[0,'เมล็ดบัว'],[15,'หน่ออ่อน'],[45,'ดอกตูม'],[100,'เริ่มแย้ม'],[200,'ผลิกลีบ'],[350,'เบ่งบาน'],[600,'บานสะพรั่ง'],[Infinity,'ลมปราณขั้น 1'],[Infinity,'ลมปราณขั้น 2']];
+const BLOOM=600,PRANA=[150,450]; // ยอดสะสม: ขั้น 1 ใช้ 150, ขั้น 2 เก็บใหม่อีก 300
+const totalMin=()=>Object.values(data.days).reduce((a,x)=>a+(x.m||0),0);
+// ขั้น 8 และ 9 ใช้คะแนนลมปราณ
+const levelIndex=t=>{const i=levels.findLastIndex(l=>t>=l[0]);return i===6?i+PRANA.filter(x=>(data.prana||0)>=x).length:i};
+const num=n=>+(n||0).toFixed(1);
+function flower(n){let h='<ellipse cx="90" cy="106" rx="70" ry="10" opacity=".35"/>';
+ [0,-28,28,-56,56,-80,80].slice(0,n).reverse().forEach(a=>h+='<path transform="rotate('+a+' 90 102)" d="M90 102C66 78 72 44 90 24C108 44 114 78 90 102Z"/>');
+ $('flower').innerHTML=h}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+let run=null;
+function render(){
+ const d=data.days[today()],m=d?d.m:0,goal=data.goal;
+ $('title').textContent='ภารกิจ ดูลมหายใจ '+goal+' นาที';
+ [...$('picks').children].forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.m===goal);b.disabled=!!run});$('custom').disabled=!!run;
+ if(document.activeElement!==$('custom'))$('custom').value=goal;
+ $('cheer').textContent='วันนี้นั่งสะสมแล้ว '+m+' นาที';
+ if(!run){$('clock').textContent=fmt(goal*60);$('go').textContent='เริ่มนั่ง '+goal+' นาที';$('day').value=0}
+ const all=Object.values(data.days),total=all.reduce((a,x)=>a+(x.m||0),0);
+ $('nTotal').textContent=total;$('nDays').textContent=streak();$('nMet').textContent=data.done||0;
+ let i=levelIndex(total);const next=levels[i+1];
+ $('level').textContent='ระดับ '+(i+1)+' · '+levels[i][1];flower(i+1);
+ const p=data.prana||0;
+ $('man').classList.toggle('prana',p>=PRANA[0]);$('man').classList.toggle('high',p>=PRANA[1]);
+ if(total>=BLOOM){const k=PRANA.findIndex(x=>p<x),from=k>0?PRANA[k-1]:0;
+  $('bar').max=k<0?1:PRANA[k]-from;$('bar').value=k<0?1:p-from;
+  $('next').textContent=k<0?'ถึงลมปราณขั้น 2 แล้ว คะแนนสะสม '+num(p):'คะแนน '+num(p-from)+' / '+(PRANA[k]-from)+' สู่ลมปราณขั้น '+(k+1)+' · นั่งต่อเนื่อง 10 นาทีขึ้นไปได้เต็ม สั้นกว่านั้นได้ครึ่งหนึ่ง'}
+ else{$('bar').max=next[0]-levels[i][0];$('bar').value=total-levels[i][0];$('next').textContent='อีก '+(next[0]-total)+' นาทีจะเป็น '+next[1]}
+}
+function credit(){
+ const full=Math.floor((Math.min(Date.now(),run.end)-run.start)/6e4);
+ if(full>run.saved){const delta=full-run.saved;run.after=(run.after||0)+Math.max(0,Math.min(delta,totalMin()+delta-BLOOM));
+  const score=full>=10?run.after:run.after/2;data.prana=(data.prana||0)+score-(run.given||0);run.given=score;
+  const d=data.days[today()]||={b:0,m:0};d.m+=full-run.saved;run.saved=full;persist();render()}}
+function stop(){clearInterval(run.id);run=null;calm();render();report()}
+function tick(){credit();const left=Math.ceil((run.end-Date.now())/1000);
+ if(left<=0){const len=Math.round((run.end-run.start)/6e4);stop();calmness(1);bell();finish(len)}else{fade((Date.now()-run.start)/1000);$('day').value=1-(run.end-Date.now())/(run.end-run.start);$('clock').textContent=fmt(left);calmness(Math.max(.001,1-(run.end-Date.now())/(run.end-run.start)))}}
+$('go').onclick=()=>{
+ if(run){credit();stop();fade(0);return calmness(0)}
+ const len=data.goal,start=Date.now();$('choose').hidden=true;$('feel').hidden=true;
+ run={start,end:start+len*6e4,saved:0};bell();$('go').textContent='หยุด';run.id=setInterval(tick,250);render();breathe();tick()};
+// จังหวะหายใจ (วินาที): เข้า, กลั้น, ออก, ขนาดวง
+const OUTER=1,INNER=.817;
+const rhythm=[[4,2,4,OUTER],[4,2,4,INNER],[3,2,3,INNER],...[3.2,3.4,3.6,3.8,4].map(x=>[x,1,x,INNER])];
+let anims=[];
+function calm(){anims.forEach(a=>a.cancel());anims=[]}
+function breathe(){calm();fade(0);if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ let delay=0;
+ rhythm.forEach(([i,h,o,size],n)=>{const len=i+h+o,at=[0,i/len,(i+h)/len,1];
+  const opt={duration:len*1000,delay:delay*1000,iterations:n===rhythm.length-1?Infinity:1};
+  const play=(el,values)=>anims.push(el.animate(values.map((v,k)=>({...v,offset:at[k],easing:'ease-in-out'})),opt));
+  const small={transform:'scale(.05)',opacity:.7},big={transform:'scale('+size+')',opacity:size===OUTER?.25:.28};
+  play(document.querySelector('.air'),[small,big,big,small]);
+  const low={transform:'translateY(0)'},high={transform:'translateY(-4px)'};
+  document.querySelectorAll('#man .top,#man .armL,#man .armR').forEach(el=>play(el,[low,high,high,low]));
+  delay+=len})}
+const stages=['เริ่มตั้งหลัก','ลมหายใจเริ่มนุ่มนวล','ใจเริ่มนิ่ง','สงบเบาสบาย','สงบเต็มที่'];
+function calmness(p){$('man').style.setProperty('--calm',p);$('man').classList.toggle('calming',p>0);$('stage').textContent=run||p>=1?stages[Math.min(4,Math.floor(p*4))]:''}
+function finish(len){data.done=(data.done||0)+1;persist();render();report();$('day').value=1;
+ ask(len);
+ const up=Math.min(MAX,len+1);
+ const fresh=Object.entries(data.ups||{}).filter(u=>Date.now()-u[1]<3000).map(u=>+u[0]);
+ $('chooseTitle').textContent='สำเร็จภารกิจ '+len+' นาที'+(fresh.length?' บัวขึ้นระดับ '+(Math.max(...fresh)+1)+' ดูผลวิเคราะห์ด้านล่าง':'');
+ $('more').hidden=len>=MAX;$('more').textContent='เพิ่มเป็น '+up+' นาที';$('same').textContent='ใช้เวลาเดิม '+len+' นาที';
+ const set=g=>{data.goal=g;persist();$('choose').hidden=true;calmness(0);fade(0);render()};
+ $('more').onclick=()=>set(up);$('same').onclick=()=>set(len);
+ $('choose').hidden=false;$('choose').scrollIntoView({block:'start'});$('chooseTitle').focus({preventScroll:true})}
+// สีวงลมหายใจจางลงรอบละ 5% ของความเข้มรอบก่อน โดยไล่ต่อเนื่องระหว่างรอบ
+function fade(sec){let n=0;
+ for(let k=0;sec>0;k++){const r=rhythm[Math.min(k,rhythm.length-1)],len=r[0]+r[1]+r[2];n+=Math.min(1,sec/len);sec-=len}
+ document.querySelector('.air').style.filter='opacity('+Math.pow(.95,n).toFixed(4)+')'}
+const calmWords=['สงบ','ผ่อนคลาย'],hardWords=['ใจลอย','ง่วง','ฟุ้งซ่าน','อึดอัด','ปวดเมื่อย','เบื่อ','ขี้เกียจนั่ง','ไม่รู้จะทำไปทำไม','เคลิ้มง่วง','เหมือนหลับวูบ','คิดตลอด'];
+let demo=false,view=null;
+function sample(){const m=['ฟุ้งซ่าน','ใจลอย, ปวดเมื่อย','ง่วง','ใจลอย','สงบ','ใจลอย','สงบ, ผ่อนคลาย','สงบ'];
+ return m.map((x,i)=>({t:Date.now()-(7-i)*864e5,len:1+Math.floor(i/2),m:x,n:''}))}
+function el(tag,text,box){const e=document.createElement(tag);e.textContent=text;box.append(e);return e}
+function report(){
+ const total=Object.values(data.days).reduce((a,x)=>a+(x.m||0),0),now=levelIndex(total),open=now>0,box=$('result');
+ data.ups||={};
+ for(const i in data.ups)if(+i>now){delete data.ups[i];persist()}
+ for(let i=1;i<=now;i++)if(!data.ups[i]){data.ups[i]=Date.now();view=null;persist()}
+ const shown=view&&data.ups[view]?view:now;
+ $('lock').textContent=open?'วิเคราะห์ระดับ '+(shown+1)+' '+levels[shown][1]+(shown<now?' (ณ ตอนขึ้นระดับ)':' (ล่าสุด)')+(now<6?' · วิเคราะห์ครั้งใหม่ในอีก '+(levels[now+1][0]-total)+' นาที':now<8?' · วิเคราะห์ครั้งใหม่ในอีก '+num(PRANA[now-6]-(data.prana||0))+' คะแนน':''):'จะวิเคราะห์ครั้งแรกเมื่อบัวขึ้นระดับ 2 อีก '+(levels[1][0]-total)+' นาที';
+ $('demo').hidden=open;$('demo').textContent=demo?'ปิดตัวอย่าง':'ดูตัวอย่างผลวิเคราะห์';
+ const tabs=$('tabs');tabs.textContent='';
+ if(now>1)for(let i=1;i<=now;i++){const b=el('button','ระดับ '+(i+1),tabs);b.setAttribute('aria-pressed',i===shown);b.onclick=()=>{view=i;report()}}
+ box.textContent='';box.hidden=!open&&!demo;if(box.hidden)return;
+ const until=shown<now?data.ups[shown]+6e5:Infinity;
+ const rounds=(open?(data.log||[]).filter(e=>e.len&&e.t<=until):sample()).slice().sort((a,b)=>a.t-b.t);
+ if(!open)el('p','ตัวอย่างจากข้อมูลสมมติ ไม่ใช่ผลของคุณ',box).style.color='var(--lotus)';
+ if(rounds.length<2){el('p','มีบันทึกความรู้สึก '+rounds.length+' รอบ ต้องมีอย่างน้อย 2 รอบจึงจะเปรียบเทียบได้',box);return}
+ if(rounds.length<6)el('p','ข้อมูลยังน้อย ใช้ดูคร่าว ๆ เท่านั้น',box).className='muted';
+ const half=Math.floor(rounds.length/2),early=rounds.slice(0,half),late=rounds.slice(-half);
+ const has=(e,w)=>(e.m||'').split(', ').includes(w);
+ const pct=(list,words)=>Math.round(list.filter(e=>words.some(w=>has(e,w))).length/list.length*100);
+ const avg=list=>(list.reduce((a,e)=>a+e.len,0)/list.length).toFixed(1);
+ el('p','วิเคราะห์จาก '+rounds.length+' รอบที่บันทึกไว้ เทียบ '+half+' รอบแรกกับ '+half+' รอบล่าสุด',box);
+ const ul=el('ul','',box);
+ el('li','เวลานั่งเฉลี่ย: '+avg(early)+' → '+avg(late)+' นาที',ul);
+ el('li','รอบที่รู้สึกสงบหรือผ่อนคลาย: '+pct(early,calmWords)+'% → '+pct(late,calmWords)+'%',ul);
+ el('li','รอบที่พบสิ่งรบกวน: '+pct(early,hardWords)+'% → '+pct(late,hardWords)+'%',ul);
+ hardWords.forEach(w=>{const a=pct(early,[w]),b=pct(late,[w]);if(a||b)el('li',w+': '+a+'% → '+b+'%',ul)});
+ const deep=rounds.filter(e=>e.k!==undefined);
+ if(deep.length)topics.forEach(w=>el('li',w+': '+deep.filter(e=>e.k.split(', ').includes(w)).length+' จาก '+deep.length+' รอบ',ul));
+ const diff=pct(late,calmWords)-pct(early,calmWords);
+ el('p',diff>0?'ช่วงหลังคุณบันทึกความสงบบ่อยขึ้น ลองสังเกตว่าอะไรช่วยให้ใจนิ่ง':diff<0?'ช่วงหลังบันทึกความสงบน้อยลง เป็นเรื่องปกติของการฝึก ลองลดเวลาลงหรือเลือกช่วงที่ไม่เร่งรีบ':'สัดส่วนความสงบใกล้เคียงเดิม การกลับมานั่งต่อเนื่องก็คือความก้าวหน้า',box);
+ const d=el('details','',box);el('summary','ดูทีละรอบตั้งแต่ต้น',d);const ol=el('ul','',d);
+ rounds.forEach((e,i)=>el('li',['รอบ '+(i+1),new Date(e.t).toLocaleDateString('th-TH',{day:'numeric',month:'short'}),e.len+' นาที',e.m,e.k,e.n].filter(Boolean).join(' · '),ol))}
+function choose(v){const g=Math.round(+v);if(run||!(g>=1))return render();data.goal=Math.min(MAX,g);persist();$('choose').hidden=true;calmness(0);fade(0);render()}
+$('picks').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.m)};
+$('custom').onchange=e=>{e.target.blur();choose(e.target.value)};
+$('demo').onclick=()=>{demo=!demo;report()};
+const topicButtons=[...$('topics').children],topics=topicButtons.map(b=>b.textContent);
+topicButtons.forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('msg').textContent=''});
+let satFor=0;
+const moods=[...$('moods').children];
+moods.forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('msg').textContent=''});
+function ask(len){satFor=len;topicButtons.forEach(b=>b.setAttribute('aria-pressed',false));$('deep').hidden=(data.prana||0)<PRANA[0];const prana=(data.prana||0)>=PRANA[0];
+ moods.forEach(b=>{if(b.className==='bud')b.hidden=totalMin()<levels[2][0];if(b.className==='early')b.hidden=prana;if(b.className==='later')b.hidden=!prana});moods.forEach(b=>b.setAttribute('aria-pressed',false));$('note').value='';$('msg').textContent='';
+ $('feelTitle').textContent='ครบ '+len+' นาทีแล้ว ขณะนั่งรู้สึกอย่างไร';$('feel').hidden=false}
+function renderLog(){const list=Array.isArray(data.log)?data.log:[],ul=$('log');ul.textContent='';$('history').hidden=!list.length;
+ list.slice(0,7).forEach(e=>{const li=document.createElement('li');li.textContent=[new Date(e.t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),e.len?'นั่ง '+e.len+' นาที':'',e.m,e.k,e.n].filter(Boolean).join(' · ');ul.append(li)})}
+$('save').onclick=()=>{const m=moods.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join(', '),n=$('note').value.trim(),k=$('deep').hidden?undefined:topicButtons.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join(', ');
+ if(!m&&!n&&!k){$('msg').textContent='เลือกความรู้สึกหรือพิมพ์เล่าสักเล็กน้อยก่อนบันทึก';return}
+ data.log=[{t:Date.now(),len:satFor,m,k,n},...(data.log||[])].slice(0,3000);persist();$('feel').hidden=true;renderLog();report()};
+$('skip').onclick=()=>$('feel').hidden=true;
+let ac;
+function bell(){try{ac||=new AudioContext();ac.resume()}catch(e){return}
+ [528,1056].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.2/(i*3+1),t);g.gain.exponentialRampToValueAtTime(.001,t+3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+3)})}
+const quotes=['หายใจเข้า รู้ตัว หายใจออก ปล่อยวาง','ลมหายใจยาวก็รู้ สั้นก็รู้','ความคิดมาได้ ก็ไปได้ ไม่ต้องตามทุกเรื่อง','ใจลอยแล้วรู้ตัว ก็คือได้ฝึกสติแล้ว','ไม่ต้องบังคับลม แค่เฝ้าดู','วันละนิด สะสมไปเรื่อย ๆ','ใจดีกับตัวเองบ้าง วันนี้คุณพยายามแล้ว'];
+$('quote').textContent=quotes[Math.floor(Date.now()/864e5)%quotes.length];
+document.addEventListener('visibilitychange',()=>{if(run)tick();else render()});
+render();renderLog();report();
+</script>
+
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+<div id="install" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));text-align:center">
+<p id="installText" style="margin:0 0 8px"></p><div class="row"><button class="main" id="installBtn">ติดตั้งแอป</button><button id="installClose">ไว้ทีหลัง</button></div></div>
+<script>
+(()=>{const box=document.getElementById('install'),text=document.getElementById('installText'),btn=document.getElementById('installBtn');
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+let ask=null;const show=(t,can)=>{text.textContent=t;btn.hidden=!can;box.hidden=false};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show('ติดตั้ง ไอ้ก้าง นั่งสมาธิ ลงมือถือ',true)});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent))show('ติดตั้งบน iPhone: เปิดด้วย Safari กดปุ่มแชร์ แล้วเลือก เพิ่มไปยังหน้าจอโฮม',false);
+btn.onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;box.hidden=true};
+document.getElementById('installClose').onclick=()=>box.hidden=true;
+addEventListener('appinstalled',()=>box.hidden=true)})();
+</script>
+</body></html>
