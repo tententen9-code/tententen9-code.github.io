@@ -140,6 +140,7 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <p id="cheer" role="status"></p>
 <div class="row" id="bellRow" role="group" aria-label="ความถี่เสียงระฆังระหว่างนั่ง" style="align-items:center"><span class="muted">ระฆังระหว่างนั่ง</span><button id="slower">ช้าลง</button><b id="bellVal" style="min-width:7rem;color:var(--gold)"></b><button id="faster">เร็วขึ้น</button></div>
 <div class="row" id="tryRow"><button id="tryMid">ฟังเสียงระฆังระหว่างนั่ง</button><button id="tryEnd">ฟังเสียงระฆังจบ</button></div>
+<div class="row" id="bgRow" style="align-items:center"><span class="muted">เสียงพื้นหลัง</span><button id="bgRain" aria-pressed="false">ฝนตกเบา ๆ</button><button id="bgTry">ฟังตัวอย่าง</button><label class="muted">ความดัง <input id="bgVol" type="range" min="1" max="10" style="accent-color:var(--water);vertical-align:middle"></label></div>
 <button class="main" id="go"></button>
 <button id="vibe" aria-pressed="true"></button>
 <p class="muted">นั่งสบาย ๆ หายใจตามวงเท่าที่สบาย ถ้าอึดอัดหรือเวียนหัว ให้หยุดกลั้นและหายใจตามธรรมชาติ ใจลอยก็แค่รู้ แล้วกลับมา ล็อคหน้าจอได้ เสียงระฆังยังดังตามเวลา ระบบสะสมให้ทุกนาทีที่ครบ แม้หยุดก่อนเวลา นั่งครบแล้วเลือกได้ว่าจะเพิ่มเวลาหรือใช้เวลาเดิม</p>
@@ -345,10 +346,14 @@ let tplC;
 function tplCont(){if(tplC)return tplC;const n=SR*12;tplC=new Float32Array(n);
  [[528,.5,1],[1056,.22,1.3],[1584,.1,1.6]].forEach(([f,a,d])=>{for(let i=0;i<n;i++){const t=i/SR;tplC[i]+=a*Math.sin(2*Math.PI*f*t)*Math.exp(-t*d*.3)}});
  for(let i=0;i<400;i++)tplC[i]*=i/400;return tplC}
+function rainGen(){let y=0,dp=0,ph=Math.random()*6;return i=>{const w=Math.random()*2-1;y+=.8*(w-y);if(Math.random()<.0015)dp=.5+Math.random()*.5;const d=dp*(Math.random()*2-1)*.6;dp*=.85;
+ const m=1+.18*Math.sin(i/SR*.7+ph)+.1*Math.sin(i/SR*.23);return(y*.7+(w-y)*.3+d)*m}}
+const bgVol=()=>data.bgv||.5;
 function makeWav(from,to,startBell){
  const sec=to-from,n=Math.ceil((sec+5)*SR),px=new Uint8Array(44+n),v=new DataView(px.buffer),w=(o,t)=>[...t].forEach((c,i)=>px[o+i]=c.charCodeAt(0));
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
  px.fill(128,44);
+ if(data.bg==='rain'){const g=rainGen(),k=60*bgVol();for(let i=0;i<n;i++)px[44+i]=Math.max(0,Math.min(255,128+Math.round(g(i)*k)))}
  const T=tpl(),ring=(t,g,U=T)=>{const s=44+Math.round(t*SR);for(let i=0;i<U.length&&s+i<px.length;i++)px[s+i]=Math.max(0,Math.min(255,px[s+i]+Math.round(U[i]*g*110)))};
  const bs=bellStep(),st=bs*60;
  if(startBell)ring(0,1);
@@ -370,6 +375,12 @@ function nudge(d){const i=STEPS.indexOf(bellStep())+d;if(i<0||i>=STEPS.length)re
 function preview(g,U){try{ac||=new AudioContext();ac.resume();const T=U||tpl(),b=ac.createBuffer(1,T.length,SR);b.copyToChannel(T,0);const x=ac.createBufferSource(),n=ac.createGain();n.gain.value=g*.86;x.buffer=b;x.connect(n).connect(ac.destination);x.start()}catch(e){}}
 function previewMid(){if(bellStep()<0)[0,1,2,3].forEach(k=>setTimeout(()=>preview(.5,tplCont()),k*3000));else preview(.6)}
 $('tryMid').onclick=previewMid;$('tryEnd').onclick=()=>preview(1);
+function rebuild(){if(run){const now=(Date.now()-run.start)/1000,end=(run.end-run.start)/1000;if(end-now>20)playAudio(now,end,false)}}
+let pv;function previewRain(){try{if(pv){pv.stop();pv=null;return}ac||=new AudioContext();ac.resume();const n=SR*12,b=ac.createBuffer(1,n,SR),a=b.getChannelData(0),g=rainGen(),k=60*bgVol()/128;
+ for(let i=0;i<n;i++)a[i]=g(i)*k*Math.min(1,i/SR,(n-i)/SR);const x=ac.createBufferSource();x.buffer=b;x.connect(ac.destination);x.onended=()=>{if(pv===x)pv=null};x.start();pv=x}catch(e){}}
+function bgUi(){$('bgRain').setAttribute('aria-pressed',data.bg==='rain');$('bgVol').value=Math.round(bgVol()*10)}
+$('bgRain').onclick=()=>{data.bg=data.bg==='rain'?'':'rain';persist();bgUi();rebuild()};
+$('bgTry').onclick=previewRain;$('bgVol').oninput=e=>{data.bgv=e.target.value/10;persist()};$('bgVol').onchange=rebuild;bgUi();
 $('slower').onclick=()=>nudge(-1);$('faster').onclick=()=>nudge(1);bellUi();
 const quotes=['หายใจเข้า รู้ตัว หายใจออก ปล่อยวาง','ลมหายใจยาวก็รู้ สั้นก็รู้','ความคิดมาได้ ก็ไปได้ ไม่ต้องตามทุกเรื่อง','ใจลอยแล้วรู้ตัว ก็คือได้ฝึกสติแล้ว','ไม่ต้องบังคับลม แค่เฝ้าดู','วันละนิด สะสมไปเรื่อย ๆ','ใจดีกับตัวเองบ้าง วันนี้คุณพยายามแล้ว'];
 $('quote').textContent=quotes[Math.floor(Date.now()/864e5)%quotes.length];
