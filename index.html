@@ -112,6 +112,7 @@ li{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
 <progress id="day" max="1" value="0" aria-label="ความคืบหน้าการนั่งรอบนี้"></progress>
 <p id="cheer" role="status"></p>
 <button class="main" id="go"></button>
+<button id="vibe" aria-pressed="true" hidden></button>
 <p class="muted">นั่งสบาย ๆ หายใจตามวงเท่าที่สบาย ถ้าอึดอัดหรือเวียนหัว ให้หยุดกลั้นและหายใจตามธรรมชาติ ใจลอยก็แค่รู้ แล้วกลับมา เปิดหน้าจอไว้ระหว่างนั่ง ระบบสะสมให้ทุกนาทีที่ครบ แม้หยุดก่อนเวลา นั่งครบแล้วเลือกได้ว่าจะเพิ่มเวลาหรือใช้เวลาเดิม</p>
 </section>
 
@@ -203,7 +204,7 @@ function credit(){
   const d=data.days[today()]||={b:0,m:0};d.m+=full-run.saved;run.saved=full;persist();render()}}
 function stop(){clearInterval(run.id);run=null;calm();render();report()}
 function tick(){credit();const left=Math.ceil((run.end-Date.now())/1000);
- if(left<=0){const len=Math.round((run.end-run.start)/6e4);stop();calmness(1);bell();finish(len)}else{fade((Date.now()-run.start)/1000);$('day').value=1-(run.end-Date.now())/(run.end-run.start);$('clock').textContent=fmt(left);calmness(Math.max(.001,1-(run.end-Date.now())/(run.end-run.start)))}}
+ if(left<=0){const len=Math.round((run.end-run.start)/6e4);stop();calmness(1);bell();buzz();finish(len)}else{fade((Date.now()-run.start)/1000);$('day').value=1-(run.end-Date.now())/(run.end-run.start);$('clock').textContent=fmt(left);calmness(Math.max(.001,1-(run.end-Date.now())/(run.end-run.start)))}}
 $('go').onclick=()=>{
  if(run){credit();stop();fade(0);return calmness(0)}
  const len=data.goal,start=Date.now();$('choose').hidden=true;$('feel').hidden=true;
@@ -293,6 +294,12 @@ $('save').onclick=()=>{const m=moods.filter(b=>b.getAttribute('aria-pressed')===
  if(!m&&!n&&!k){$('msg').textContent='เลือกความรู้สึกหรือพิมพ์เล่าสักเล็กน้อยก่อนบันทึก';return}
  data.log=[{t:Date.now(),len:satFor,m,k,n},...(data.log||[])].slice(0,3000);persist();$('feel').hidden=true;renderLog();report()};
 $('skip').onclick=()=>$('feel').hidden=true;
+// สั่นเมื่อครบเวลา (เฉพาะเครื่องที่รองรับ เช่น Android) เปิดไว้เป็นค่าเริ่มต้น
+const canVibe='vibrate' in navigator,vibeOn=()=>data.vibe!==false;
+function buzz(){if(canVibe&&vibeOn())try{navigator.vibrate([400,200,400,200,800])}catch(e){}}
+function vibeBtn(){const b=$('vibe');b.hidden=!canVibe;b.setAttribute('aria-pressed',vibeOn());b.textContent='สั่นเมื่อครบเวลา: '+(vibeOn()?'เปิด':'ปิด')}
+$('vibe').onclick=()=>{data.vibe=!vibeOn();persist();vibeBtn();if(vibeOn())try{navigator.vibrate(80)}catch(e){}};
+vibeBtn();
 let ac;
 function bell(){try{ac||=new AudioContext();ac.resume()}catch(e){return}
  [528,1056].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.2/(i*3+1),t);g.gain.exponentialRampToValueAtTime(.001,t+3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+3)})}
