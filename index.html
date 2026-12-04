@@ -81,6 +81,33 @@ li{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
 .stats{display:flex;justify-content:space-around;text-align:center}
 .stats b{display:block;font:600 1.6rem Trirong,serif;color:var(--water)}
 @media (prefers-reduced-motion:reduce){#orb{transition:none}}
+
+/* ===== ชุดสีสันใหม่ ===== */
+:root{--bg2:#fbe6ee;--bg3:#d8efe7;--t1:#e2f3ed;--t2:#fdecf2;--t3:#fff4d6;--t4:#ece6fa;--water2:#2a6f8f;--coral:#cf5a46;--gold:#b5790a;--violet:#7a5cc8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg2:#2b1826;--bg3:#0c2420;--t1:#143029;--t2:#2e1b29;--t3:#2f2a14;--t4:#241f38;--water2:#86bde6;--coral:#f4a07f;--gold:#f0c14b;--violet:#b9a2f0}}
+:root[data-theme="dark"]{--bg2:#2b1826;--bg3:#0c2420;--t1:#143029;--t2:#2e1b29;--t3:#2f2a14;--t4:#241f38;--water2:#86bde6;--coral:#f4a07f;--gold:#f0c14b;--violet:#b9a2f0}
+body{background:linear-gradient(170deg,var(--bg3) 0%,var(--bg) 45%,var(--bg2) 100%) fixed}
+#quote{color:var(--lotus)}
+section{border-top-width:4px}
+main>section:first-of-type{background:linear-gradient(180deg,var(--t1),var(--surface) 60%);border-top-color:var(--water)}
+#choose{background:linear-gradient(180deg,var(--t3),var(--surface));border-top-color:var(--gold)}
+#choose h2{color:var(--gold)}
+#feel{background:linear-gradient(180deg,var(--t2),var(--surface));border-top-color:var(--lotus)}
+#feel h2{color:var(--lotus)}
+#report{background:linear-gradient(180deg,var(--t4),var(--surface));border-top-color:var(--violet)}
+#report h2{color:var(--violet)}
+#history{background:linear-gradient(180deg,var(--t1),var(--surface));border-top-color:var(--water)}
+main>section:last-of-type{background:linear-gradient(180deg,var(--t2),var(--surface));border-top-color:var(--lotus)}
+main>section:last-of-type h2{color:var(--lotus)}
+button{border-color:color-mix(in srgb,var(--water) 45%,var(--line))}
+button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(--water2));border-color:transparent}
+.main{background:linear-gradient(135deg,var(--lotus),var(--coral));border-color:transparent;box-shadow:0 4px 14px color-mix(in srgb,var(--lotus) 35%,transparent)}
+.pond{background:radial-gradient(circle,color-mix(in srgb,var(--lotus) 16%,transparent),transparent 70%);border-radius:50%}
+.pond i{border-color:var(--water)}.pond i+i{border-color:var(--lotus)}
+.pond .air{background:radial-gradient(circle at 38% 32%,var(--water2),var(--water))}
+#day{accent-color:var(--lotus)}#bar{accent-color:var(--gold)}
+.stats div:nth-child(1) b{color:var(--water)}.stats div:nth-child(2) b{color:var(--gold)}.stats div:nth-child(3) b{color:var(--lotus)}
+.invite{color:var(--water)}
 </style>
 <main>
 <header><h1>ไอ้ก้าง นั่งสมาธิ</h1><p id="quote"></p></header>
@@ -112,7 +139,7 @@ li{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
 <progress id="day" max="1" value="0" aria-label="ความคืบหน้าการนั่งรอบนี้"></progress>
 <p id="cheer" role="status"></p>
 <button class="main" id="go"></button>
-<button id="vibe" aria-pressed="true" hidden></button>
+<button id="vibe" aria-pressed="true"></button>
 <p class="muted">นั่งสบาย ๆ หายใจตามวงเท่าที่สบาย ถ้าอึดอัดหรือเวียนหัว ให้หยุดกลั้นและหายใจตามธรรมชาติ ใจลอยก็แค่รู้ แล้วกลับมา เปิดหน้าจอไว้ระหว่างนั่ง ระบบสะสมให้ทุกนาทีที่ครบ แม้หยุดก่อนเวลา นั่งครบแล้วเลือกได้ว่าจะเพิ่มเวลาหรือใช้เวลาเดิม</p>
 </section>
 
@@ -297,8 +324,8 @@ $('skip').onclick=()=>$('feel').hidden=true;
 // สั่นเมื่อครบเวลา (เฉพาะเครื่องที่รองรับ เช่น Android) เปิดไว้เป็นค่าเริ่มต้น
 const canVibe='vibrate' in navigator,vibeOn=()=>data.vibe!==false;
 function buzz(){if(canVibe&&vibeOn())try{navigator.vibrate([400,200,400,200,800])}catch(e){}}
-function vibeBtn(){const b=$('vibe');b.hidden=!canVibe;b.setAttribute('aria-pressed',vibeOn());b.textContent='สั่นเมื่อครบเวลา: '+(vibeOn()?'เปิด':'ปิด')}
-$('vibe').onclick=()=>{data.vibe=!vibeOn();persist();vibeBtn();if(vibeOn())try{navigator.vibrate(80)}catch(e){}};
+function vibeBtn(){const b=$('vibe');b.hidden=false;b.disabled=!canVibe;b.setAttribute('aria-pressed',canVibe&&vibeOn());b.textContent=canVibe?'สั่นเมื่อครบเวลา: '+(vibeOn()?'เปิด':'ปิด'):'เครื่องหรือเบราว์เซอร์นี้ไม่รองรับการสั่น'}
+$('vibe').onclick=()=>{if(!canVibe)return;data.vibe=!vibeOn();persist();vibeBtn();if(vibeOn())try{navigator.vibrate(80)}catch(e){}};
 vibeBtn();
 let ac;
 function bell(){try{ac||=new AudioContext();ac.resume()}catch(e){return}
