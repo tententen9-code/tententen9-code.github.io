@@ -146,7 +146,8 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <g class="master flow"><ellipse cx="100" cy="112" rx="106" ry="42" transform="rotate(-18 100 112)"/><ellipse class="second" cx="100" cy="112" rx="106" ry="42" transform="rotate(18 100 112)"/></g>
 </svg>
 </div>
-<video id="cam" playsinline muted hidden style="width:120px;height:90px;border-radius:12px;object-fit:cover;transform:scaleX(-1)"></video>
+<video id="cam" playsinline muted hidden style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+<canvas id="camView" width="256" height="256" hidden style="width:132px;height:132px;border-radius:14px;transform:scaleX(-1);transition:opacity 2s"></canvas>
 <p id="eyeMsg" class="invite" role="status"></p>
 <span id="clock" role="timer"></span>
 <p id="stage" class="muted" role="status"></p>
@@ -203,6 +204,7 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <div id="map"></div>
 </section>
 </main>
+<div id="dim" aria-hidden="true" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2s;z-index:10"></div>
 <script>
 const $=id=>document.getElementById(id);
 let mode=(()=>{try{return localStorage.getItem('sati_mode')==='rank'?'rank':'normal'}catch(e){return'normal'}})();
@@ -380,10 +382,11 @@ if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMeta
  ['pause','stop'].forEach(a=>navigator.mediaSession.setActionHandler(a,userStop))}catch(e){}
 // ===== โหมดจัดอันดับ: ใช้กล้องตรวจว่าหลับตา (ภาพไม่ถูกส่งออกจากเครื่อง) =====
 let cam=null,eye={st:'',since:0};
+function dim(on){$('dim').style.opacity=on?.65:0;$('camView').style.opacity=on?.3:1}
 const eyeMsg=t=>$('eyeMsg').textContent=t;
 function setPaused(p){if(!run||run.paused===p)return;run.paused=p;
- if(p){playAudio(5,true);eyeMsg('ลืมตา เวลาหยุดนับ หลับตาเพื่อนับต่อ')}
- else{playAudio(Math.max(1,(run.end-Date.now())/1000));eyeMsg('กำลังนั่ง ตรวจพบว่าหลับตา')}}
+ if(p){dim(false);playAudio(5,true);eyeMsg('ลืมตา เวลาหยุดนับ หลับตาเพื่อนับต่อ')}
+ else{dim(true);playAudio(Math.max(1,(run.end-Date.now())/1000));eyeMsg('กำลังนั่ง ตรวจพบว่าหลับตา')}}
 function eyeStep(st){const now=Date.now();if(st!==eye.st){eye.st=st;eye.since=now}
  const d=now-eye.since;if(!run)return;
  if(run.pre){
@@ -395,18 +398,23 @@ async function camStart(){
  const me=cam={};eyeMsg('กำลังเปิดกล้อง…');
  try{
   const v=$('cam');
-  me.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240},audio:false});
+  me.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
   if(cam!==me)return me.stream.getTracks().forEach(t=>t.stop());
-  v.srcObject=me.stream;v.hidden=false;await v.play();eyeMsg('กำลังโหลดตัวตรวจใบหน้า…');
+  v.srcObject=me.stream;v.hidden=false;$('camView').hidden=false;await v.play();try{me.wl=await navigator.wakeLock.request('screen')}catch(e){}eyeMsg('กำลังโหลดตัวตรวจใบหน้า…');
   const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const {FaceLandmarker,FilesetResolver}=await import(V+'/vision_bundle.mjs');
   const fs=await FilesetResolver.forVisionTasks(V+'/wasm');
   me.lm=await FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},runningMode:'VIDEO',outputFaceBlendshapes:true,numFaces:1});
   if(cam!==me)return me.lm.close();
-  eyeMsg('ลืมตามองกล้อง');let lastT=-1,lastMove=Date.now(),last='none';
+  eyeMsg('ลืมตามองกล้อง');let lastT=-1,lastMove=Date.now(),last='none',roi=null;const cv=$('camView'),cx=cv.getContext('2d');
   me.timer=setInterval(()=>{let st='none';
    if(v.currentTime!==lastT){lastT=v.currentTime;lastMove=Date.now();
-    const r=me.lm.detectForVideo(v,performance.now()),c=r.faceBlendshapes&&r.faceBlendshapes[0]&&r.faceBlendshapes[0].categories;
+    const W=v.videoWidth,H=v.videoHeight,q=Math.min(W,H),sq=roi||{x:(W-q)/2,y:(H-q)/2,w:q,h:q};
+    cx.drawImage(v,sq.x,sq.y,sq.w,sq.h,0,0,256,256);
+    const r=me.lm.detectForVideo(roi?cv:v,performance.now()),c=r.faceBlendshapes&&r.faceBlendshapes[0]&&r.faceBlendshapes[0].categories,lm=r.faceLandmarks&&r.faceLandmarks[0];
+    if(lm&&W){let x0=1,y0=1,x1=0,y1=0;for(const p of lm){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+     const X=a=>roi?roi.x+a*roi.w:a*W,Y=a=>roi?roi.y+a*roi.h:a*H,sz=Math.min(q,Math.max(X(x1)-X(x0),Y(y1)-Y(y0))*1.5),mx=(X(x0)+X(x1))/2,my=(Y(y0)+Y(y1))/2;
+     roi={x:Math.max(0,Math.min(W-sz,mx-sz/2)),y:Math.max(0,Math.min(H-sz,my-sz/2)),w:sz,h:sz}}else roi=null;
     if(c){const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0,b=(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2;
      st=b>.5?'closed':b<.35?'open':eye.st==='closed'?'closed':'open'}
     last=st}
@@ -415,7 +423,7 @@ async function camStart(){
  }catch(e){if(cam===me){if(run){credit();stop();fade(0);calmness(0)}else camStop();
   eyeMsg(e&&e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง โหมดจัดอันดับต้องใช้กล้อง ลองโหมดปกติแทน':'เปิดกล้องหรือโหลดตัวตรวจใบหน้าไม่ได้ ต้องต่ออินเทอร์เน็ตครั้งแรก หรือใช้โหมดปกติแทน')}}}
 function camStop(){const c=cam;cam=null;if(!c)return;clearInterval(c.timer);if(c.stream)c.stream.getTracks().forEach(t=>t.stop());if(c.lm)try{c.lm.close()}catch(e){}
- $('cam').srcObject=null;$('cam').hidden=true;eyeMsg('');eye={st:'',since:0}}
+ if(c.wl)c.wl.release().catch(()=>{});dim(false);$('cam').srcObject=null;$('cam').hidden=true;$('camView').hidden=true;eyeMsg('');eye={st:'',since:0}}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(run||b.dataset.mode===mode)return;mode=b.dataset.mode;try{localStorage.setItem('sati_mode',mode)}catch(e){}
  loadData();$('choose').hidden=true;$('feel').hidden=true;view=null;demo=false;render();renderLog();report()});
 $('tryBell').onclick=()=>{try{ac||=new AudioContext();ac.resume();const a=bellSamples(ac.sampleRate),b=ac.createBuffer(1,a.length,ac.sampleRate);b.copyToChannel(a,0);const x=ac.createBufferSource(),g=ac.createGain();g.gain.value=.45;x.buffer=b;x.connect(g).connect(ac.destination);x.start()}catch(e){}};
@@ -448,7 +456,7 @@ $('map').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=+
  else{view=k;demo=false;report();n.textContent='เปิดผลวิเคราะห์ด่าน '+(k+1)+' · '+levels[k][1];$('report').scrollIntoView({behavior:'smooth',block:'start'})}};
 const quotes=['หายใจเข้า รู้ตัว หายใจออก ปล่อยวาง','ลมหายใจยาวก็รู้ สั้นก็รู้','ความคิดมาได้ ก็ไปได้ ไม่ต้องตามทุกเรื่อง','ใจลอยแล้วรู้ตัว ก็คือได้ฝึกสติแล้ว','ไม่ต้องบังคับลม แค่เฝ้าดู','วันละนิด สะสมไปเรื่อย ๆ','ใจดีกับตัวเองบ้าง วันนี้คุณพยายามแล้ว'];
 $('quote').textContent=quotes[Math.floor(Date.now()/864e5)%quotes.length];
-document.addEventListener('visibilitychange',()=>{if(run){if(document.hidden&&mode==='rank'&&!run.pre&&!run.paused)setPaused(true);tick()}else render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cam&&(!cam.wl||cam.wl.released)&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{if(cam)cam.wl=w}).catch(()=>{});if(run){if(document.hidden&&mode==='rank'&&!run.pre&&!run.paused)setPaused(true);tick()}else render()});
 render();renderLog();report();
 </script>
 
