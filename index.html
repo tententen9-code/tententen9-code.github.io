@@ -113,6 +113,7 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <header><h1>ไอ้ก้าง นั่งสมาธิ</h1><p id="quote"></p></header>
 
 <section>
+<div class="row" id="modes" role="group" aria-label="โหมดการนั่ง"><button data-mode="normal">โหมดปกติ</button><button data-mode="rank">โหมดจัดอันดับ (ใช้กล้อง)</button></div>
 <h2 id="title"></h2>
 <p class="invite">ได้เวลาหยุดพัก<br>ตั้งหลักสมาธิสักครู่</p>
 <div class="row" id="picks" role="group" aria-label="เลือกเวลานั่ง"><button data-m="1">1</button><button data-m="3">3</button><button data-m="5">5</button><button data-m="10">10</button><button data-m="15">15</button><button data-m="20">20</button><button data-m="30">30</button></div>
@@ -134,6 +135,8 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <g class="master flow"><ellipse cx="100" cy="112" rx="106" ry="42" transform="rotate(-18 100 112)"/><ellipse class="second" cx="100" cy="112" rx="106" ry="42" transform="rotate(18 100 112)"/></g>
 </svg>
 </div>
+<video id="cam" playsinline muted hidden style="width:120px;height:90px;border-radius:12px;object-fit:cover;transform:scaleX(-1)"></video>
+<p id="eyeMsg" class="invite" role="status"></p>
 <span id="clock" role="timer"></span>
 <p id="stage" class="muted" role="status"></p>
 <progress id="day" max="1" value="0" aria-label="ความคืบหน้าการนั่งรอบนี้"></progress>
@@ -184,13 +187,16 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let data={days:{},log:[]};
-try{const s=JSON.parse(localStorage.getItem('sati'));if(s&&s.days)data=s}catch(e){}
-const persist=()=>{try{localStorage.setItem('sati',JSON.stringify(data))}catch(e){$('cheer').textContent='เบราว์เซอร์นี้ไม่ยอมเก็บข้อมูล เวลาสะสมจะหายเมื่อปิดหน้า'}};
+let mode=(()=>{try{return localStorage.getItem('sati_mode')==='rank'?'rank':'normal'}catch(e){return'normal'}})();
+const KEY=()=>mode==='rank'?'sati_rank':'sati';
+let data;
+const persist=()=>{try{localStorage.setItem(KEY(),JSON.stringify(data))}catch(e){$('cheer').textContent='เบราว์เซอร์นี้ไม่ยอมเก็บข้อมูล เวลาสะสมจะหายเมื่อปิดหน้า'}};
 const key=d=>d.toLocaleDateString('en-CA'),today=()=>key(new Date());
 const FIRST=1,MAX=60;
 const met=d=>!!d&&d.m>=(d.g||FIRST);
-if(!data.goal){const e=Object.entries(data.days).sort();data.goal=e.length&&e.at(-1)[1].g||FIRST;data.done=e.filter(x=>met(x[1])).length}
+function loadData(){data={days:{},log:[]};try{const s=JSON.parse(localStorage.getItem(KEY()));if(s&&s.days)data=s}catch(e){}
+ if(!data.goal){const e=Object.entries(data.days).sort();data.goal=e.length&&e.at(-1)[1].g||FIRST;data.done=e.filter(x=>met(x[1])).length}}
+loadData();
 function streak(){const day=new Date();let n=0,gap=0;
  for(let i=0;i<3660&&gap<2;i++){const d=data.days[key(day)];
   if(d&&d.m>0){n++;gap=0}else if(i)gap++;
@@ -209,14 +215,15 @@ let run=null;
 function render(){
  const d=data.days[today()],m=d?d.m:0,goal=data.goal;
  $('title').textContent='ภารกิจ ดูลมหายใจ '+goal+' นาที';
+ document.querySelectorAll('[data-mode]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.mode===mode);b.disabled=!!run});
  [...$('picks').children].forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.m===goal);b.disabled=!!run});$('custom').disabled=!!run;
  if(document.activeElement!==$('custom'))$('custom').value=goal;
  $('cheer').textContent='วันนี้นั่งสะสมแล้ว '+m+' นาที';
- if(!run){$('clock').textContent=fmt(goal*60);$('go').textContent='เริ่มนั่ง '+goal+' นาที';$('day').value=0}
+ if(!run){$('clock').textContent=fmt(goal*60);$('go').textContent=(mode==='rank'?'เปิดกล้องและเริ่มนั่ง ':'เริ่มนั่ง ')+goal+' นาที';$('day').value=0}
  const all=Object.values(data.days),total=all.reduce((a,x)=>a+(x.m||0),0);
  $('nTotal').textContent=total;$('nDays').textContent=streak();$('nMet').textContent=data.done||0;
  let i=levelIndex(total);const next=levels[i+1];
- $('level').textContent='ระดับ '+(i+1)+' · '+levels[i][1];flower(i+1);
+ $('level').textContent=(mode==='rank'?'โหมดจัดอันดับ · ':'')+'ระดับ '+(i+1)+' · '+levels[i][1];flower(i+1);
  const p=data.prana||0;
  $('man').classList.toggle('prana',p>=PRANA[0]);$('man').classList.toggle('high',p>=PRANA[1]);
  if(total>=BLOOM){const k=PRANA.findIndex(x=>p<x),from=k>0?PRANA[k-1]:0;
@@ -229,13 +236,13 @@ function credit(){
  if(full>run.saved){const delta=full-run.saved;run.after=(run.after||0)+Math.max(0,Math.min(delta,totalMin()+delta-BLOOM));
   const score=full>=10?run.after:run.after/2;data.prana=(data.prana||0)+score-(run.given||0);run.given=score;
   const d=data.days[today()]||={b:0,m:0};d.m+=full-run.saved;run.saved=full;persist();render()}}
-function stop(keep){clearInterval(run.id);run=null;if(!keep)killAudio();calm();render();report()}
-function tick(){credit();const left=Math.ceil((run.end-Date.now())/1000);
- if(left<=0){const len=Math.round((run.end-run.start)/6e4);stop(1);calmness(1);if(!audioOk)[0,4500,9000].forEach(d=>setTimeout(bell,d));buzz();finish(len)}else{fade((Date.now()-run.start)/1000);$('day').value=1-(run.end-Date.now())/(run.end-run.start);$('clock').textContent=fmt(left);calmness(Math.max(.001,1-(run.end-Date.now())/(run.end-run.start)))}}
+function stop(keep){clearInterval(run.id);run=null;camStop();if(!keep)killAudio();calm();render();report()}
+function tick(){const nw=Date.now();if(run.paused){const dt=nw-(run.last||nw);run.start+=dt;run.end+=dt}run.last=nw;credit();const left=Math.ceil((run.end-Date.now())/1000);
+ if(left<=0){const len=Math.round((run.end-run.start)/6e4);stop(1);calmness(1);if(!audioOk)[0,4500,9000].forEach(d=>setTimeout(bell,d));buzz();finish(len)}else if(run.paused){$('clock').textContent=fmt(left)}else{fade((Date.now()-run.start)/1000);$('day').value=1-(run.end-Date.now())/(run.end-run.start);$('clock').textContent=fmt(left);calmness(Math.max(.001,1-(run.end-Date.now())/(run.end-run.start)))}}
 $('go').onclick=()=>{
  if(run){credit();stop();fade(0);return calmness(0)}
  const len=data.goal,start=Date.now();$('choose').hidden=true;$('feel').hidden=true;
- run={start,end:start+len*6e4,saved:0};playAudio(len*60);$('go').textContent='หยุด';run.id=setInterval(tick,250);render();breathe();tick()};
+ run={start,end:start+len*6e4,saved:0,last:start};$('go').textContent='หยุด';if(mode==='rank'){run.paused=run.pre=true;playAudio(5,true);camStart()}else playAudio(len*60);run.id=setInterval(tick,250);render();breathe();tick()};
 // จังหวะหายใจ (วินาที): เข้า, กลั้น, ออก, ขนาดวง
 const OUTER=1,INNER=.817;
 const rhythm=[[4,2,4,OUTER],[4,2,4,INNER],[3,2,3,INNER],...[3.2,3.4,3.6,3.8,4].map(x=>[x,1,x,INNER])];
@@ -337,22 +344,62 @@ const SR=8000;let bellTpl,au=new Audio(),auUrl,audioOk=true;
 function tpl(){if(bellTpl)return bellTpl;const n=SR*5;bellTpl=new Float32Array(n);
  [[528,.5,1],[1056,.22,1.6],[1584,.1,2.4],[1330,.06,2.8]].forEach(([f,a,d])=>{for(let i=0;i<n;i++){const t=i/SR;bellTpl[i]+=a*Math.sin(2*Math.PI*f*t)*Math.exp(-t*d*1.1)}});
  for(let i=0;i<80;i++)bellTpl[i]*=i/80;return bellTpl}
-function makeWav(sec){
+function makeWav(sec,silent){
  const n=Math.ceil((sec+14)*SR),px=new Uint8Array(44+n),v=new DataView(px.buffer),w=(o,t)=>[...t].forEach((c,i)=>px[o+i]=c.charCodeAt(0));
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
  px.fill(128,44);
- const T=tpl();[0,4.5,9].forEach(d=>{const s=44+Math.round((sec+d)*SR);for(let i=0;i<T.length&&s+i<px.length;i++)px[s+i]=Math.max(0,Math.min(255,px[s+i]+Math.round(T[i]*110)))});
+ const T=tpl();(silent?[]:[0,4.5,9]).forEach(d=>{const s=44+Math.round((sec+d)*SR);for(let i=0;i<T.length&&s+i<px.length;i++)px[s+i]=Math.max(0,Math.min(255,px[s+i]+Math.round(T[i]*110)))});
  return new Blob([px],{type:'audio/wav'})}
-function playAudio(sec){
- const old=auUrl;auUrl=URL.createObjectURL(makeWav(sec));au.src=auUrl;if(old)URL.revokeObjectURL(old);
+function playAudio(sec,silent){
+ const old=auUrl;auUrl=URL.createObjectURL(makeWav(sec,silent));au.loop=!!silent;au.src=auUrl;if(old)URL.revokeObjectURL(old);
  audioOk=true;const p=au.play();if(p)p.catch(()=>{audioOk=false})}
-function killAudio(){au.pause();au.removeAttribute('src');au.load();if(auUrl){URL.revokeObjectURL(auUrl);auUrl=null}}
+function killAudio(){au.loop=false;au.pause();au.removeAttribute('src');au.load();if(auUrl){URL.revokeObjectURL(auUrl);auUrl=null}}
 function userStop(){if(run){credit();stop();fade(0);calmness(0)}}
 if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:'กำลังนั่งสมาธิ',artist:'ไอ้ก้าง',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
  ['pause','stop'].forEach(a=>navigator.mediaSession.setActionHandler(a,userStop))}catch(e){}
+// ===== โหมดจัดอันดับ: ใช้กล้องตรวจว่าหลับตา (ภาพไม่ถูกส่งออกจากเครื่อง) =====
+let cam=null,eye={st:'',since:0};
+const eyeMsg=t=>$('eyeMsg').textContent=t;
+function setPaused(p){if(!run||run.paused===p)return;run.paused=p;
+ if(p){playAudio(5,true);eyeMsg('ลืมตา เวลาหยุดนับ หลับตาเพื่อนับต่อ')}
+ else{playAudio(Math.max(1,(run.end-Date.now())/1000));eyeMsg('กำลังนั่ง ตรวจพบว่าหลับตา')}}
+function eyeStep(st){const now=Date.now();if(st!==eye.st){eye.st=st;eye.since=now}
+ const d=now-eye.since;if(!run)return;
+ if(run.pre){
+  if(!run.ready){if(st==='open'&&d>800){run.ready=true;eyeMsg('หลับตาลงเบา ๆ')}else if(st!=='open')eyeMsg('ลืมตามองกล้อง ให้เห็นใบหน้าชัด ๆ')}
+  else if(st==='closed'&&d>1000){run.pre=false;setPaused(false)}
+ }else if(run.paused){if(st==='closed'&&d>1000)setPaused(false)}
+ else if(st!=='closed'&&d>2000)setPaused(true)}
+async function camStart(){
+ const me=cam={};eyeMsg('กำลังเปิดกล้อง…');
+ try{
+  const v=$('cam');
+  me.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240},audio:false});
+  if(cam!==me)return me.stream.getTracks().forEach(t=>t.stop());
+  v.srcObject=me.stream;v.hidden=false;await v.play();eyeMsg('กำลังโหลดตัวตรวจใบหน้า…');
+  const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const {FaceLandmarker,FilesetResolver}=await import(V+'/vision_bundle.mjs');
+  const fs=await FilesetResolver.forVisionTasks(V+'/wasm');
+  me.lm=await FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},runningMode:'VIDEO',outputFaceBlendshapes:true,numFaces:1});
+  if(cam!==me)return me.lm.close();
+  eyeMsg('ลืมตามองกล้อง');let lastT=-1,lastMove=Date.now(),last='none';
+  me.timer=setInterval(()=>{let st='none';
+   if(v.currentTime!==lastT){lastT=v.currentTime;lastMove=Date.now();
+    const r=me.lm.detectForVideo(v,performance.now()),c=r.faceBlendshapes&&r.faceBlendshapes[0]&&r.faceBlendshapes[0].categories;
+    if(c){const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0,b=(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2;
+     st=b>.5?'closed':b<.35?'open':eye.st==='closed'?'closed':'open'}
+    last=st}
+   else st=Date.now()-lastMove>1500?'none':last;
+   eyeStep(st)},120)
+ }catch(e){if(cam===me){if(run){credit();stop();fade(0);calmness(0)}else camStop();
+  eyeMsg(e&&e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง โหมดจัดอันดับต้องใช้กล้อง ลองโหมดปกติแทน':'เปิดกล้องหรือโหลดตัวตรวจใบหน้าไม่ได้ ต้องต่ออินเทอร์เน็ตครั้งแรก หรือใช้โหมดปกติแทน')}}}
+function camStop(){const c=cam;cam=null;if(!c)return;clearInterval(c.timer);if(c.stream)c.stream.getTracks().forEach(t=>t.stop());if(c.lm)try{c.lm.close()}catch(e){}
+ $('cam').srcObject=null;$('cam').hidden=true;eyeMsg('');eye={st:'',since:0}}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(run||b.dataset.mode===mode)return;mode=b.dataset.mode;try{localStorage.setItem('sati_mode',mode)}catch(e){}
+ loadData();$('choose').hidden=true;$('feel').hidden=true;view=null;demo=false;render();renderLog();report()});
 const quotes=['หายใจเข้า รู้ตัว หายใจออก ปล่อยวาง','ลมหายใจยาวก็รู้ สั้นก็รู้','ความคิดมาได้ ก็ไปได้ ไม่ต้องตามทุกเรื่อง','ใจลอยแล้วรู้ตัว ก็คือได้ฝึกสติแล้ว','ไม่ต้องบังคับลม แค่เฝ้าดู','วันละนิด สะสมไปเรื่อย ๆ','ใจดีกับตัวเองบ้าง วันนี้คุณพยายามแล้ว'];
 $('quote').textContent=quotes[Math.floor(Date.now()/864e5)%quotes.length];
-document.addEventListener('visibilitychange',()=>{if(run)tick();else render()});
+document.addEventListener('visibilitychange',()=>{if(run){if(document.hidden&&mode==='rank'&&!run.pre&&!run.paused)setPaused(true);tick()}else render()});
 render();renderLog();report();
 </script>
 
