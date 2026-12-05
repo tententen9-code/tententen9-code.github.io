@@ -406,7 +406,7 @@ function eyeStep(st){const now=Date.now();if(st!==eye.st){eye.st=st;eye.since=no
   if(!run.ready){if(st==='open'&&d>800){run.ready=true;eyeMsg('หลับตาลงเบา ๆ')}else if(st!=='open')eyeMsg('ลืมตามองกล้อง ให้เห็นใบหน้าชัด ๆ')}
   else if(st==='closed'&&d>1000){run.pre=false;setPaused(false)}
  }else if(run.paused){if(st==='closed'&&d>1000)setPaused(false)}
- else if(st==='open'&&d>=350||st==='none'&&d>2000)setPaused(true)}
+ else if(st==='open'||st==='none'&&d>2000)setPaused(true)}
 async function camStart(){
  const me=cam={};eyeMsg('กำลังเปิดกล้อง…');
  try{
