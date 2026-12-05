@@ -400,21 +400,28 @@ async function camStart(){
   const v=$('cam');
   me.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
   if(cam!==me)return me.stream.getTracks().forEach(t=>t.stop());
+  try{const t=me.stream.getVideoTracks()[0],cp=t.getCapabilities&&t.getCapabilities();if(cp&&cp.focusMode&&cp.focusMode.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
   v.srcObject=me.stream;v.hidden=false;$('camView').hidden=false;await v.play();try{me.wl=await navigator.wakeLock.request('screen')}catch(e){}eyeMsg('กำลังโหลดตัวตรวจใบหน้า…');
   const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const {FaceLandmarker,FilesetResolver}=await import(V+'/vision_bundle.mjs');
   const fs=await FilesetResolver.forVisionTasks(V+'/wasm');
   me.lm=await FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},runningMode:'VIDEO',outputFaceBlendshapes:true,numFaces:1});
   if(cam!==me)return me.lm.close();
-  eyeMsg('ลืมตามองกล้อง');let lastT=-1,lastMove=Date.now(),last='none',roi=null;const cv=$('camView'),cx=cv.getContext('2d');
+  eyeMsg('ลืมตามองกล้อง');let lastT=-1,lastMove=Date.now(),last='none',roi=null,miss=0,moving=true;const cv=$('camView'),cx=cv.getContext('2d');
   me.timer=setInterval(()=>{let st='none';
    if(v.currentTime!==lastT){lastT=v.currentTime;lastMove=Date.now();
     const W=v.videoWidth,H=v.videoHeight,q=Math.min(W,H),sq=roi||{x:(W-q)/2,y:(H-q)/2,w:q,h:q};
     cx.drawImage(v,sq.x,sq.y,sq.w,sq.h,0,0,256,256);
     const r=me.lm.detectForVideo(roi?cv:v,performance.now()),c=r.faceBlendshapes&&r.faceBlendshapes[0]&&r.faceBlendshapes[0].categories,lm=r.faceLandmarks&&r.faceLandmarks[0];
-    if(lm&&W){let x0=1,y0=1,x1=0,y1=0;for(const p of lm){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
-     const X=a=>roi?roi.x+a*roi.w:a*W,Y=a=>roi?roi.y+a*roi.h:a*H,sz=Math.min(q,Math.max(X(x1)-X(x0),Y(y1)-Y(y0))*1.5),mx=(X(x0)+X(x1))/2,my=(Y(y0)+Y(y1))/2;
-     roi={x:Math.max(0,Math.min(W-sz,mx-sz/2)),y:Math.max(0,Math.min(H-sz,my-sz/2)),w:sz,h:sz}}else roi=null;
+    if(lm&&W){miss=0;
+     const X=a=>roi?roi.x+a*roi.w:a*W,Y=a=>roi?roi.y+a*roi.h:a*H,Lc=lm[234],Rc=lm[454],Nt=lm[1],
+      tsz=Math.min(q,Math.abs(X(Rc.x)-X(Lc.x))*1.9),tx=(X(Lc.x)+X(Rc.x))/2,ty=Y(Nt.y),
+      cur=roi||{x:(W-q)/2,y:(H-q)/2,w:q,h:q},cx0=cur.x+cur.w/2,cy0=cur.y+cur.h/2,off=Math.hypot(tx-cx0,ty-cy0)/cur.w,ratio=tsz/cur.w;
+     if(!roi||moving||off>.15||ratio<.75||ratio>1.35){moving=true;
+      const k=.12,nz=cur.w+(tsz-cur.w)*k,nx=cx0+(tx-cx0)*k,ny=cy0+(ty-cy0)*k;
+      roi={x:Math.max(0,Math.min(W-nz,nx-nz/2)),y:Math.max(0,Math.min(H-nz,ny-nz/2)),w:nz,h:nz};
+      if(off<.04&&Math.abs(ratio-1)<.06)moving=false}
+    }else if(++miss>10)roi=null;
     if(c){const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0,b=(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2;
      st=b>.5?'closed':b<.35?'open':eye.st==='closed'?'closed':'open'}
     last=st}
