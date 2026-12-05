@@ -21,11 +21,9 @@ function close(){homes.forEach(([node,mark])=>mark.replaceWith(node));homes=null
  if(lock){lock.release().catch(()=>{});lock=null}}
 function check(){
  const on=typeof run!=='undefined'&&!!run&&!run.paused;
- if(on&&!homes)show();else if(!on&&homes)close();else if(on)awake();
- if(!run&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+ if(on&&!homes)show();else if(!on&&homes)close();else if(on)awake();}
 box.onclick=()=>{const b=byId('focusStop');b.hidden=false;clearTimeout(hide);hide=setTimeout(()=>b.hidden=true,4000)};
 byId('focusStop').onclick=e=>{e.stopPropagation();userStop();check()};
-// ซ่อนแถบเบราว์เซอร์และแถบสถานะ (เครื่องที่รองรับ)
-byId('go').addEventListener('click',()=>{if(run&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});check()});
+byId('go').addEventListener('click',check);
 setInterval(check,200);document.addEventListener('visibilitychange',check);
 })();
