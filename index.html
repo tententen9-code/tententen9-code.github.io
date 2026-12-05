@@ -175,6 +175,19 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <p id="msg" role="status" class="muted"></p>
 </section>
 
+<section id="ranking">
+<h2>อันดับผู้ฝึก</h2>
+<div class="row" role="group" aria-label="เลือกตารางอันดับ"><button data-board="normal">โหมดปกติ</button><button data-board="rank">โหมดจัดอันดับ</button></div>
+<p class="muted" id="rkRule"></p>
+<p id="rkMine"></p>
+<div id="rkJoin" hidden style="display:flex;flex-direction:column;gap:8px;align-items:center">
+<label>ชื่อเล่น <input id="rkName" maxlength="20" autocomplete="nickname" style="font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;width:11rem"></label>
+<p class="muted">ผู้ใช้คนอื่นจะเห็นชื่อเล่น นาที และจำนวนวันของคุณ ไม่ควรใช้ชื่อจริง บันทึกความรู้สึกไม่ถูกส่งออกจากเครื่อง</p>
+<button class="main" id="rkGo">เข้าร่วมจัดอันดับ</button></div>
+<div id="rkBoard" hidden style="width:100%"><ul id="rkList"></ul><div class="row"><button id="rkReload">โหลดใหม่</button><button id="rkLeave">ออกและลบข้อมูล</button></div></div>
+<p class="muted" id="rkMsg" role="status"></p>
+</section>
+
 <section id="report">
 <h2>ผลการเปลี่ยนแปลงเมื่อบัวขึ้นระดับ</h2>
 <p id="lock"></p>
@@ -467,6 +480,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cam&&(!ca
 render();renderLog();report();
 </script>
 
+<script src="firebase-config.js"></script>
+<script src="rank.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
 <div id="install" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));text-align:center">
 <p id="installText" style="margin:0 0 8px"></p><div class="row"><button class="main" id="installBtn">ติดตั้งแอป</button><button id="installClose">ไว้ทีหลัง</button></div></div>
