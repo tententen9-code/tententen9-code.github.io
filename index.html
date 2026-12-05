@@ -155,6 +155,7 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <p id="cheer" role="status"></p>
 <button class="main" id="go"></button>
 <button id="vibe" aria-pressed="true"></button>
+<button id="hum" aria-pressed="true"></button>
 <button id="tryBell">ฟังเสียงระฆัง</button>
 <p class="muted">นั่งสบาย ๆ หายใจตามวงเท่าที่สบาย ถ้าอึดอัดหรือเวียนหัว ให้หยุดกลั้นและหายใจตามธรรมชาติ ใจลอยก็แค่รู้ แล้วกลับมา ล็อคหน้าจอได้ ครบเวลาจะตีระฆัง 3 ครั้ง ระบบสะสมให้ทุกนาทีที่ครบ แม้หยุดก่อนเวลา นั่งครบแล้วเลือกได้ว่าจะเพิ่มเวลาหรือใช้เวลาเดิม</p>
 </section>
@@ -381,10 +382,25 @@ function bellSamples(sr){const n=Math.round(sr*10),a=new Float32Array(n),f0=396;
  let pk=0;for(let i=0;i<n;i++){const t=i/sr;a[i]*=Math.sin(Math.PI/2*Math.min(1,t/.008))*Math.sin(Math.PI/2*Math.min(1,(10-t)/1.5));pk=Math.max(pk,Math.abs(a[i]))}
  for(let i=0;i<n;i++)a[i]/=pk;return a}
 const tpl=()=>bellTpl||(bellTpl=bellSamples(SR));
+// ===== ระฆังระหว่างนั่ง: ตีครั้งเดียวตอนเริ่ม แล้วกังวานเบาลงจนเงียบเมื่อเหลือ 10 วินาที =====
+const HUM=1800; // ความดัง (เสียงจบรอบใช้ 15000)
+let humOn=(()=>{try{return localStorage.getItem('sati_hum')!=='off'}catch(e){return true}})(),humTab;
+function addHum(px,from,total){
+ const T=total-10,P=SR*5;if(T<=0)return;
+ if(!humTab){humTab=new Float32Array(P);[[660,.6],[661.8,.4],[1822,.12]].forEach(([f,g])=>{for(let i=0;i<P;i++)humTab[i]+=g*Math.sin(2*Math.PI*f*i/SR)})}
+ const first=Math.round(from*SR),end=Math.min(px.length,Math.floor((T-from)*SR));
+ for(let i=0;i<end;i++){const n=first+i,t=n/SR;let v=humTab[n%P];
+  if(t<6)v=v*(1+1.4*Math.exp(-t/1.5))+.3*Math.sin(2*Math.PI*1822*t)*Math.exp(-t/.9)+.1*Math.sin(2*Math.PI*3564*t)*Math.exp(-t/.4);
+  const a=Math.pow(1-t/T,1.6)*Math.min(1,t/.012,i/(SR*.05)+(from<.5?1:0));
+  px[i]=Math.round(v*a*HUM)}}
+function humBtn(){const b=$('hum');b.setAttribute('aria-pressed',humOn);b.textContent='เสียงระฆังระหว่างนั่ง: '+(humOn?'เปิด':'ปิด')}
+$('hum').onclick=()=>{humOn=!humOn;try{localStorage.setItem('sati_hum',humOn?'on':'off')}catch(e){}humBtn();
+ if(run&&!run.paused)playAudio(Math.max(1,(run.end-Date.now())/1000))};
+humBtn();
 function makeWav(sec,silent){
  const n=Math.ceil((sec+(silent?0:21))*SR),buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
- if(!silent){const T=tpl(),px=new Int16Array(buf,44,n);[0,6,12].forEach(d=>{const s=Math.round((sec+d)*SR);for(let i=0;i<T.length&&s+i<n;i++)px[s+i]=Math.max(-32768,Math.min(32767,px[s+i]+Math.round(T[i]*15000)))})}
+ if(!silent){const T=tpl(),px=new Int16Array(buf,44,n);if(humOn&&run){const total=(run.end-run.start)/1000;addHum(px,Math.max(0,total-sec),total)}[0,6,12].forEach(d=>{const s=Math.round((sec+d)*SR);for(let i=0;i<T.length&&s+i<n;i++)px[s+i]=Math.max(-32768,Math.min(32767,px[s+i]+Math.round(T[i]*15000)))})}
  return new Blob([buf],{type:'audio/wav'})}
 function playAudio(sec,silent){
  const old=auUrl;auUrl=URL.createObjectURL(makeWav(sec,silent));au.loop=!!silent;au.src=auUrl;if(old)URL.revokeObjectURL(old);
