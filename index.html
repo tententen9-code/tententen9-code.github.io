@@ -108,6 +108,17 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 #day{accent-color:var(--lotus)}#bar{accent-color:var(--gold)}
 .stats div:nth-child(1) b{color:var(--water)}.stats div:nth-child(2) b{color:var(--gold)}.stats div:nth-child(3) b{color:var(--lotus)}
 .invite{color:var(--water)}
+.stg{display:flex;gap:12px;align-items:center;width:100%;box-sizing:border-box;text-align:left;border-radius:16px;padding:10px;border:2px solid color-mix(in srgb,var(--c) 55%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--c) 18%,var(--surface)),var(--surface))}
+.stg .pic{flex:none;width:96px;height:72px;border-radius:12px;overflow:hidden;border:2px solid color-mix(in srgb,var(--c) 60%,#fff);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 50%,var(--surface)),color-mix(in srgb,var(--c) 14%,var(--surface)))}
+.stg .pic svg{width:100%;height:100%;display:block}
+.stg b{font:600 1rem/1.4 Trirong,serif;display:block;color:var(--fg)}
+.stg small{display:block;font-size:.85rem;color:var(--muted)}
+.stg progress{height:8px;margin-top:4px;accent-color:var(--c)}
+.stg.cur{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}
+.stg.lock{background:var(--surface);border-color:var(--line)}
+.stg.lock .pic{filter:grayscale(1) brightness(.8)}
+.stg.lock b{color:var(--muted)}
+#map{width:100%;display:flex;flex-direction:column;gap:10px}
 </style>
 <main>
 <header><h1>ไอ้ก้าง นั่งสมาธิ</h1><p id="quote"></p></header>
@@ -143,6 +154,7 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <p id="cheer" role="status"></p>
 <button class="main" id="go"></button>
 <button id="vibe" aria-pressed="true"></button>
+<button id="tryBell">ฟังเสียงระฆัง</button>
 <p class="muted">นั่งสบาย ๆ หายใจตามวงเท่าที่สบาย ถ้าอึดอัดหรือเวียนหัว ให้หยุดกลั้นและหายใจตามธรรมชาติ ใจลอยก็แค่รู้ แล้วกลับมา ล็อคหน้าจอได้ ครบเวลาจะตีระฆัง 3 ครั้ง ระบบสะสมให้ทุกนาทีที่ครบ แม้หยุดก่อนเวลา นั่งครบแล้วเลือกได้ว่าจะเพิ่มเวลาหรือใช้เวลาเดิม</p>
 </section>
 
@@ -184,6 +196,12 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 <progress id="bar" aria-label="ความคืบหน้าสู่ระดับถัดไป"></progress>
 <p class="muted" id="next"></p>
 </section>
+
+<section id="mapSec">
+<h2>ด่านดอกบัว</h2>
+<p class="muted" id="mapNote" role="status">แตะด่านที่ผ่านแล้วเพื่อดูผลวิเคราะห์ ด่านที่ล็อกอยู่ยังเปิดไม่ได้</p>
+<div id="map"></div>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -223,7 +241,7 @@ function render(){
  const all=Object.values(data.days),total=all.reduce((a,x)=>a+(x.m||0),0);
  $('nTotal').textContent=total;$('nDays').textContent=streak();$('nMet').textContent=data.done||0;
  let i=levelIndex(total);const next=levels[i+1];
- $('level').textContent=(mode==='rank'?'โหมดจัดอันดับ · ':'')+'ระดับ '+(i+1)+' · '+levels[i][1];flower(i+1);
+ renderMap();$('level').textContent=(mode==='rank'?'โหมดจัดอันดับ · ':'')+'ระดับ '+(i+1)+' · '+levels[i][1];flower(i+1);
  const p=data.prana||0;
  $('man').classList.toggle('prana',p>=PRANA[0]);$('man').classList.toggle('high',p>=PRANA[1]);
  if(total>=BLOOM){const k=PRANA.findIndex(x=>p<x),from=k>0?PRANA[k-1]:0;
@@ -238,7 +256,7 @@ function credit(){
   const d=data.days[today()]||={b:0,m:0};d.m+=full-run.saved;run.saved=full;persist();render()}}
 function stop(keep){clearInterval(run.id);run=null;camStop();if(!keep)killAudio();calm();render();report()}
 function tick(){const nw=Date.now();if(run.paused){const dt=nw-(run.last||nw);run.start+=dt;run.end+=dt}run.last=nw;credit();const left=Math.ceil((run.end-Date.now())/1000);
- if(left<=0){const len=Math.round((run.end-run.start)/6e4);stop(1);calmness(1);if(!audioOk)[0,4500,9000].forEach(d=>setTimeout(bell,d));buzz();finish(len)}else if(run.paused){$('clock').textContent=fmt(left)}else{fade((Date.now()-run.start)/1000);$('day').value=1-(run.end-Date.now())/(run.end-run.start);$('clock').textContent=fmt(left);calmness(Math.max(.001,1-(run.end-Date.now())/(run.end-run.start)))}}
+ if(left<=0){const len=Math.round((run.end-run.start)/6e4);stop(1);calmness(1);if(!audioOk)[0,6000,12000].forEach(d=>setTimeout(bell,d));buzz();finish(len)}else if(run.paused){$('clock').textContent=fmt(left)}else{fade((Date.now()-run.start)/1000);$('day').value=1-(run.end-Date.now())/(run.end-run.start);$('clock').textContent=fmt(left);calmness(Math.max(.001,1-(run.end-Date.now())/(run.end-run.start)))}}
 $('go').onclick=()=>{
  if(run){credit();stop();fade(0);return calmness(0)}
  const len=data.goal,start=Date.now();$('choose').hidden=true;$('feel').hidden=true;
@@ -341,15 +359,18 @@ function bell(){try{ac||=new AudioContext();ac.resume()}catch(e){return}
 // ===== เสียงจบรอบ: ระฆัง 3 ครั้ง =====
 // สร้างไฟล์เสียงทั้งรอบ (เงียบ แล้วตีระฆัง 3 ครั้งตอนครบเวลา) เล่นผ่าน <audio> เพื่อให้ระบบถือว่าแอปกำลังเล่นเสียง และไม่หยุดแอปตอนล็อคจอ
 const SR=8000;let bellTpl,au=new Audio(),auUrl,audioOk=true;
-function tpl(){if(bellTpl)return bellTpl;const n=SR*5;bellTpl=new Float32Array(n);
- [[528,.5,1],[1056,.22,1.6],[1584,.1,2.4],[1330,.06,2.8]].forEach(([f,a,d])=>{for(let i=0;i<n;i++){const t=i/SR;bellTpl[i]+=a*Math.sin(2*Math.PI*f*t)*Math.exp(-t*d*1.1)}});
- for(let i=0;i<80;i++)bellTpl[i]*=i/80;return bellTpl}
+// ระฆังแบบขันทิเบต: ส่วนประกอบเสียงไม่เป็นจำนวนเต็มเท่า ๆ กัน + คู่เสียงเหลื่อมกันเล็กน้อยให้กังวานสั่นช้า ๆ
+// ใช้เสียง 16 บิตและไม่มีการอัดหรือขยาย จึงไม่มีเสียงซ่า
+function bellSamples(sr){const n=Math.round(sr*10),a=new Float32Array(n),f0=396;
+ [[1,.55,3.6],[1.004,.45,3.8],[2.76,.3,2.2],[5.4,.14,1.2],[8.9,.06,.6]].forEach(([r,g,tau])=>{const w=2*Math.PI*f0*r/sr,k=1/(sr*tau);for(let i=0;i<n;i++)a[i]+=g*Math.sin(w*i)*Math.exp(-i*k)});
+ let pk=0;for(let i=0;i<n;i++){const t=i/sr;a[i]*=Math.sin(Math.PI/2*Math.min(1,t/.008))*Math.sin(Math.PI/2*Math.min(1,(10-t)/1.5));pk=Math.max(pk,Math.abs(a[i]))}
+ for(let i=0;i<n;i++)a[i]/=pk;return a}
+const tpl=()=>bellTpl||(bellTpl=bellSamples(SR));
 function makeWav(sec,silent){
- const n=Math.ceil((sec+14)*SR),px=new Uint8Array(44+n),v=new DataView(px.buffer),w=(o,t)=>[...t].forEach((c,i)=>px[o+i]=c.charCodeAt(0));
- w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
- px.fill(128,44);
- const T=tpl();(silent?[]:[0,4.5,9]).forEach(d=>{const s=44+Math.round((sec+d)*SR);for(let i=0;i<T.length&&s+i<px.length;i++)px[s+i]=Math.max(0,Math.min(255,px[s+i]+Math.round(T[i]*110)))});
- return new Blob([px],{type:'audio/wav'})}
+ const n=Math.ceil((sec+(silent?0:21))*SR),buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ if(!silent){const T=tpl(),px=new Int16Array(buf,44,n);[0,6,12].forEach(d=>{const s=Math.round((sec+d)*SR);for(let i=0;i<T.length&&s+i<n;i++)px[s+i]=Math.max(-32768,Math.min(32767,px[s+i]+Math.round(T[i]*15000)))})}
+ return new Blob([buf],{type:'audio/wav'})}
 function playAudio(sec,silent){
  const old=auUrl;auUrl=URL.createObjectURL(makeWav(sec,silent));au.loop=!!silent;au.src=auUrl;if(old)URL.revokeObjectURL(old);
  audioOk=true;const p=au.play();if(p)p.catch(()=>{audioOk=false})}
@@ -397,6 +418,34 @@ function camStop(){const c=cam;cam=null;if(!c)return;clearInterval(c.timer);if(c
  $('cam').srcObject=null;$('cam').hidden=true;eyeMsg('');eye={st:'',since:0}}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(run||b.dataset.mode===mode)return;mode=b.dataset.mode;try{localStorage.setItem('sati_mode',mode)}catch(e){}
  loadData();$('choose').hidden=true;$('feel').hidden=true;view=null;demo=false;render();renderLog();report()});
+$('tryBell').onclick=()=>{try{ac||=new AudioContext();ac.resume();const a=bellSamples(ac.sampleRate),b=ac.createBuffer(1,a.length,ac.sampleRate);b.copyToChannel(a,0);const x=ac.createBufferSource(),g=ac.createGain();g.gain.value=.45;x.buffer=b;x.connect(g).connect(ac.destination);x.start()}catch(e){}};
+// ===== แผนที่ด่าน =====
+const STG=['#a8793f','#3ea76a','#25a3a0','#3f86d9','#8566d8','#d9548c','#e8803a','#d9a41c','#c040b8'];
+function stageArt(k){const P='M90 102C66 78 72 44 90 24C108 44 114 78 90 102Z',L='style="fill:var(--lotus);stroke:#fff;stroke-width:2"';
+ let h='<ellipse cx="90" cy="108" rx="74" ry="9" fill="#fff" opacity=".4"/>';
+ if(k>=6)h+='<circle cx="90" cy="70" r="'+(k>6?62:50)+'" fill="#ffd45a" opacity=".28"/>';
+ if(k>=7)h+='<circle cx="90" cy="70" r="66" fill="none" stroke="#ffd45a" stroke-width="3" opacity=".8"/>';
+ if(k>=8)h+='<ellipse cx="90" cy="70" rx="84" ry="30" fill="none" stroke="#c040b8" stroke-width="3" transform="rotate(-18 90 70)" opacity=".8"/><ellipse cx="90" cy="70" rx="84" ry="30" fill="none" stroke="#7a5cc8" stroke-width="3" transform="rotate(18 90 70)" opacity=".8"/><circle cx="22" cy="40" r="3" fill="#ffd45a"/><circle cx="160" cy="34" r="3" fill="#ffd45a"/><circle cx="150" cy="96" r="2.5" fill="#ffd45a"/>';
+ if(k===0)h+='<ellipse cx="90" cy="94" rx="17" ry="11" fill="#7a5a30"/><ellipse cx="85" cy="90" rx="7" ry="3" fill="#b88a50" opacity=".8"/>';
+ else if(k===1)h+='<path d="M90 108V66" stroke="#2e8a58" stroke-width="5" stroke-linecap="round"/><path d="M90 80C68 76 62 58 70 48C84 50 90 64 90 80Z" fill="#43b172"/><path d="M90 70C110 66 118 50 111 42C96 44 90 58 90 70Z" fill="#5cc486"/>';
+ else if(k===2)h+='<path d="M90 108V80" stroke="#2e8a58" stroke-width="5" stroke-linecap="round"/><g '+L+'><path transform="rotate(-14 90 102)" d="M90 102C74 86 78 62 90 46C102 62 106 86 90 102Z"/><path transform="rotate(14 90 102)" d="M90 102C74 86 78 62 90 46C102 62 106 86 90 102Z"/><path d="M90 102C76 86 80 60 90 40C100 60 104 86 90 102Z"/></g>';
+ else{const n=[0,0,0,3,5,7,7,7,7][k];h+='<g '+L+'>'+[0,-28,28,-56,56,-80,80].slice(0,n).reverse().map(a=>'<path transform="rotate('+a+' 90 102)" d="'+P+'"/>').join('')+'</g>'}
+ return '<svg viewBox="0 0 180 120" role="img" aria-hidden="true">'+h+'</svg>'}
+function stageNeed(k,tot){return k<=6?'ต้องสะสมอีก '+Math.ceil(levels[k][0]-tot)+' นาที':'ต้องสะสมลมปราณถึง '+PRANA[k-7]+' (ตอนนี้ '+num(data.prana||0)+')'}
+function renderMap(){const tot=totalMin(),now=levelIndex(tot),p=data.prana||0;let h='';
+ levels.forEach((l,k)=>{const st=k<now?'done':k===now?'cur':'lock',nx=levels[k+1];
+  let sub,bar='';
+  if(st==='done')sub='ผ่านแล้ว';
+  else if(st==='lock')sub='ล็อก · '+(k<=6?'ปลดล็อกที่ '+l[0]+' นาที':'ปลดล็อกที่ลมปราณ '+PRANA[k-7]);
+  else if(k<6){sub='อยู่ที่ด่านนี้ · อีก '+Math.ceil(nx[0]-tot)+' นาทีถึงด่านถัดไป';bar='<progress max="'+(nx[0]-l[0])+'" value="'+(tot-l[0])+'"></progress>'}
+  else if(k<8){const to=PRANA[k-6],from=k>6?PRANA[k-7]:0;sub='อยู่ที่ด่านนี้ · ลมปราณ '+num(p-from)+' / '+(to-from);bar='<progress max="'+(to-from)+'" value="'+Math.max(0,p-from)+'"></progress>'}
+  else sub='ถึงด่านสุดท้ายแล้ว';
+  h+='<button class="stg '+st+'" data-k="'+k+'" style="--c:'+STG[k]+'" aria-label="ด่าน '+(k+1)+' '+l[1]+(st==='lock'?' ล็อกอยู่':'')+'"><span class="pic">'+stageArt(k)+'</span><span style="flex:1;min-width:0"><b>ด่าน '+(k+1)+' · '+l[1]+'</b><small>'+sub+'</small>'+bar+'</span></button>'});
+ $('map').innerHTML=h}
+$('map').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k,tot=totalMin(),now=levelIndex(tot),n=$('mapNote');
+ if(k>now)n.textContent='ด่าน '+(k+1)+' ยังล็อกอยู่ '+stageNeed(k,tot);
+ else if(k===0)n.textContent='ด่านแรกยังไม่มีผลวิเคราะห์ นั่งต่อเพื่อขึ้นด่านถัดไป';
+ else{view=k;demo=false;report();n.textContent='เปิดผลวิเคราะห์ด่าน '+(k+1)+' · '+levels[k][1];$('report').scrollIntoView({behavior:'smooth',block:'start'})}};
 const quotes=['หายใจเข้า รู้ตัว หายใจออก ปล่อยวาง','ลมหายใจยาวก็รู้ สั้นก็รู้','ความคิดมาได้ ก็ไปได้ ไม่ต้องตามทุกเรื่อง','ใจลอยแล้วรู้ตัว ก็คือได้ฝึกสติแล้ว','ไม่ต้องบังคับลม แค่เฝ้าดู','วันละนิด สะสมไปเรื่อย ๆ','ใจดีกับตัวเองบ้าง วันนี้คุณพยายามแล้ว'];
 $('quote').textContent=quotes[Math.floor(Date.now()/864e5)%quotes.length];
 document.addEventListener('visibilitychange',()=>{if(run){if(document.hidden&&mode==='rank'&&!run.pre&&!run.paused)setPaused(true);tick()}else render()});
