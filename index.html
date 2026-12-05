@@ -147,7 +147,7 @@ button[aria-pressed="true"]{background:linear-gradient(135deg,var(--water),var(-
 </svg>
 </div>
 <video id="cam" playsinline muted hidden style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video>
-<canvas id="camView" width="256" height="256" hidden style="width:132px;height:132px;border-radius:14px;transform:scaleX(-1);transition:opacity 2s"></canvas>
+<canvas id="camView" width="320" height="160" hidden style="width:240px;height:120px;border-radius:14px;transform:scaleX(-1);transition:opacity 2s"></canvas>
 <p id="eyeMsg" class="invite" role="status"></p>
 <span id="clock" role="timer"></span>
 <p id="stage" class="muted" role="status"></p>
@@ -420,21 +420,27 @@ async function camStart(){
   const fs=await FilesetResolver.forVisionTasks(V+'/wasm');
   me.lm=await FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},runningMode:'VIDEO',outputFaceBlendshapes:true,numFaces:1});
   if(cam!==me)return me.lm.close();
-  eyeMsg('ลืมตามองกล้อง');let lastT=-1,lastMove=Date.now(),last='none',roi=null,miss=0,moving=true;const cv=$('camView'),cx=cv.getContext('2d');
+  eyeMsg('ลืมตามองกล้อง');let lastT=-1,lastMove=Date.now(),last='none',roi=null,miss=0,moving=true;const view=$('camView'),vx=view.getContext('2d'),cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d');let eyes=null;
   me.timer=setInterval(()=>{let st='none';
    if(v.currentTime!==lastT){lastT=v.currentTime;lastMove=Date.now();
     const W=v.videoWidth,H=v.videoHeight,q=Math.min(W,H),sq=roi||{x:(W-q)/2,y:(H-q)/2,w:q,h:q};
     cx.drawImage(v,sq.x,sq.y,sq.w,sq.h,0,0,256,256);
     const r=me.lm.detectForVideo(roi?cv:v,performance.now()),c=r.faceBlendshapes&&r.faceBlendshapes[0]&&r.faceBlendshapes[0].categories,lm=r.faceLandmarks&&r.faceLandmarks[0];
     if(lm&&W){miss=0;
-     const X=a=>roi?roi.x+a*roi.w:a*W,Y=a=>roi?roi.y+a*roi.h:a*H,Lc=lm[234],Rc=lm[454],Nt=lm[1],
+     const X=a=>roi?roi.x+a*roi.w:a*W,Y=a=>roi?roi.y+a*roi.h:a*H;
+     // ภาพที่แสดง: ซูมเฉพาะดวงตา (การตรวจยังใช้ทั้งใบหน้า)
+     const ax=X(lm[33].x),ay=Y(lm[33].y),bx=X(lm[263].x),by=Y(lm[263].y),t={x:(ax+bx)/2,y:(ay+by)/2,w:Math.max(40,Math.hypot(bx-ax,by-ay)*1.35)};
+     eyes=eyes?{x:eyes.x+(t.x-eyes.x)*.25,y:eyes.y+(t.y-eyes.y)*.25,w:eyes.w+(t.w-eyes.w)*.25}:t;
+     vx.fillStyle='#000';vx.fillRect(0,0,320,160);vx.drawImage(v,eyes.x-eyes.w/2,eyes.y-eyes.w/4,eyes.w,eyes.w/2,0,0,320,160);
+     const Lc=lm[234],Rc=lm[454],Nt=lm[1],
       tsz=Math.min(q,Math.abs(X(Rc.x)-X(Lc.x))*1.9),tx=(X(Lc.x)+X(Rc.x))/2,ty=Y(Nt.y),
       cur=roi||{x:(W-q)/2,y:(H-q)/2,w:q,h:q},cx0=cur.x+cur.w/2,cy0=cur.y+cur.h/2,off=Math.hypot(tx-cx0,ty-cy0)/cur.w,ratio=tsz/cur.w;
      if(!roi||moving||off>.15||ratio<.75||ratio>1.35){moving=true;
       const k=.12,nz=cur.w+(tsz-cur.w)*k,nx=cx0+(tx-cx0)*k,ny=cy0+(ty-cy0)*k;
       roi={x:Math.max(0,Math.min(W-nz,nx-nz/2)),y:Math.max(0,Math.min(H-nz,ny-nz/2)),w:nz,h:nz};
       if(off<.04&&Math.abs(ratio-1)<.06)moving=false}
-    }else if(++miss>10)roi=null;
+    }else{if(++miss>10)roi=null;
+     if(miss>3){eyes=null;vx.fillStyle='#000';vx.fillRect(0,0,320,160);if(W)vx.drawImage(v,0,0,W,H,(320-160*W/H)/2,0,160*W/H,160)}}
     if(c){const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0,b=(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2;
      st=b>.5?'closed':b<.35?'open':eye.st==='closed'?'closed':'open'}
     last=st}
@@ -482,6 +488,7 @@ render();renderLog();report();
 
 <script src="firebase-config.js"></script>
 <script src="rank.js"></script>
+<script src="focus.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
 <div id="install" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));text-align:center">
 <p id="installText" style="margin:0 0 8px"></p><div class="row"><button class="main" id="installBtn">ติดตั้งแอป</button><button id="installClose">ไว้ทีหลัง</button></div></div>
