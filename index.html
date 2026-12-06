@@ -374,7 +374,7 @@ function bell(){try{ac||=new AudioContext();ac.resume()}catch(e){return}
 
 // ===== เสียงจบรอบ: ระฆัง 3 ครั้ง =====
 // สร้างไฟล์เสียงทั้งรอบ (เงียบ แล้วตีระฆัง 3 ครั้งตอนครบเวลา) เล่นผ่าน <audio> เพื่อให้ระบบถือว่าแอปกำลังเล่นเสียง และไม่หยุดแอปตอนล็อคจอ
-const SR=8000;let bellTpl,au=new Audio(),auUrl,audioOk=true;
+const SR=12000;let bellTpl,au=new Audio(),auUrl,audioOk=true;
 // ระฆังแบบขันทิเบต: ส่วนประกอบเสียงไม่เป็นจำนวนเต็มเท่า ๆ กัน + คู่เสียงเหลื่อมกันเล็กน้อยให้กังวานสั่นช้า ๆ
 // ใช้เสียง 16 บิตและไม่มีการอัดหรือขยาย จึงไม่มีเสียงซ่า
 function bellSamples(sr){const n=Math.round(sr*10),a=new Float32Array(n),f0=396;
@@ -385,11 +385,11 @@ const tpl=()=>bellTpl||(bellTpl=bellSamples(SR));
 // ===== ระฆังระหว่างนั่ง: ตีระฆังเบาลงจนดับใน 15 วินาที เว้น 5 วินาที ซ้ำไปตลอดเวลานั่ง  =====
 const HUM=5000; // ความดัง (เสียงจบรอบใช้ 15000)
 let humOn=(()=>{try{return localStorage.getItem('sati_hum')!=='off'}catch(e){return true}})(),humTab;
-// ขันทิเบตเสียงแหลม: ส่วนประกอบห่างกัน ไม่มีคู่เสียงเหลื่อม จึงไม่สั่นวิ่ง ๆ (SR 8000 จึงตัดส่วนที่สูงเกิน 4 kHz)
+// ขันทิเบตเสียงแหลม: ส่วนประกอบห่างกัน ไม่มีคู่เสียงเหลื่อม จึงไม่สั่นวิ่ง ๆ (ใช้ SR 12000 เพื่อให้ส่วนแหลมไม่เพี้ยน)
 let humCyc;
 function humCycle(){const N=15*SR,a=new Float32Array(N);
- [[660,1,5.5],[1822,.6,3],[3564,.48,1.4]].forEach(([f,g,tau])=>{const w=2*Math.PI*f/SR;for(let i=0;i<N;i++)a[i]+=g*Math.sin(w*i)*Math.exp(-i/SR/tau)});
- let pk=0;for(let i=0;i<N;i++){const t=i/SR;a[i]*=Math.min(1,t/.006)*Math.pow(1-t/15,1.3);pk=Math.max(pk,Math.abs(a[i]))}
+ [[660,1,5.5,0],[1822,.6,3,1.3],[3564,.48,1.4,2.1]].forEach(([f,g,tau,ph])=>{const w=2*Math.PI*f/SR;for(let i=0;i<N;i++)a[i]+=g*Math.sin(w*i+ph)*Math.exp(-i/SR/tau)}); // เฟสต่างกัน ไม่ให้ยอดคลื่นซ้อนกันตอนตี
+ let pk=0;for(let i=0;i<N;i++){const t=i/SR;a[i]*=Math.min(1,t/.015)*Math.pow(1-t/15,1.3);pk=Math.max(pk,Math.abs(a[i]))}
  for(let i=0;i<N;i++)a[i]/=pk;return a}
 function addHum(px,from,total){
  const T=total-10;if(T<=from)return; // ดังตลอดเวลานั่ง เงียบ 10 วินาทีสุดท้าย
