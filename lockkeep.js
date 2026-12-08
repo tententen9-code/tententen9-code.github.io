@@ -1,6 +1,5 @@
-// โหมดปกติ: ล็อกจอหรือสลับแอป = นับเวลาและเสียงต่อ ไม่หยุด
-// 1) คำสั่ง pause/stop จากระบบ (แถบสื่อ) ตอนแอปถูกซ่อน/ไม่ได้โฟกัส จะไม่จบรอบ
-//    (รอ 1 วินาทีก่อนตัดสิน เพราะคำสั่งอาจมาถึงก่อนที่เบราว์เซอร์รายงานว่าหน้าจอถูกซ่อน)
+// โหมดปกติ: ล็อกจอ ย่อแอป หรือสลับแอป = นับเวลาและเสียงต่อเสมอ ไม่หยุด
+// 1) คำสั่ง pause/stop จากระบบ (แถบสื่อ) ตอนนั่งโหมดปกติ จะถูกเมิน หยุดรอบได้เฉพาะปุ่ม "หยุด" ในแอป
 // 2) ถ้าระบบพักเสียงเอง จะสั่งเล่นต่อ  3) เก็บสถานะรอบไว้ กู้ได้ถ้าแอปถูกระบบปิด
 // 4) เปิดบันทึกตรวจสอบโดยใส่ #debug ท้ายที่อยู่เว็บ
 (()=>{
@@ -71,15 +70,10 @@ try{setInterval(()=>{if(normalRun())mediaPlaying()},5000)}catch(e){}
 
 // ---------- คำสั่ง pause/stop จากแถบสื่อ ----------
 function sysAction(name){
- log('สั่ง '+name+' จากระบบ hidden='+document.hidden);
  if(!normalRun()){if(typeof userStop==='function')userStop();return} // โหมดจัดอันดับ/ไม่ได้นั่ง: ทำเหมือนเดิม
- setTimeout(()=>{
-  if(!normalRun())return;
-  if(document.hidden||!document.hasFocus()){
-   log('ไม่จบรอบ (แอปอยู่เบื้องหลัง)');
-   mediaPlaying();if(au.paused&&au.src)au.play().catch(()=>{})}
-  else{log('จบรอบ (กดหยุดขณะเปิดแอป)');userStop()}
- },1000)}
+ log('เมินคำสั่ง '+name+' จากระบบ hidden='+document.hidden);
+ mediaPlaying();
+ try{if(au.paused&&au.src&&!au.ended)au.play().catch(()=>{})}catch(e){}}
 try{['pause','stop'].forEach(a=>navigator.mediaSession.setActionHandler(a,()=>sysAction(a)))}catch(e){}
 
 // ---------- กู้รอบนั่งหลังแอปถูกปิด ----------
@@ -102,5 +96,5 @@ function restore(){
 
 try{$('go').addEventListener('click',()=>{if(normalRun()){log('เริ่มนั่ง');snap()}})}catch(e){}
 try{restore()}catch(e){log('restore error '+e.message)}
-log('lockkeep v6 พร้อม');
+log('lockkeep v7 พร้อม');
 })();
