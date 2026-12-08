@@ -1,7 +1,7 @@
 // โหมดปกติ: ล็อกจอ ย่อแอป หรือสลับแอป = นับเวลาและเสียงต่อเสมอ ไม่หยุด
 // 1) คำสั่ง pause/stop จากระบบ (แถบสื่อ) ตอนนั่งโหมดปกติ จะถูกเมิน หยุดรอบได้เฉพาะปุ่ม "หยุด" ในแอป
 // 2) ถ้าระบบพักเสียงเอง จะสั่งเล่นต่อ  3) เก็บสถานะรอบไว้ กู้ได้ถ้าแอปถูกระบบปิด
-// 4) เปิดบันทึกตรวจสอบโดยใส่ #debug ท้ายที่อยู่เว็บ
+// 4) เปิดบันทึกตรวจสอบโดยใส่ #debug ท้ายที่อยู่เว็บ  5) อัปเดตแอปอัตโนมัติเมื่อมีเวอร์ชันใหม่ (รอจนจบรอบนั่ง)
 (()=>{
 const SKEY='sati_session',LKEY='sati_log';
 let lastKill=0,lastSnap=0,lastSaved=-1,lastTick=0,logs=[],panel=null;
@@ -94,7 +94,22 @@ function restore(){
  ev.forEach(t=>addEventListener(t,f,true));
  render();breathe();tick()}
 
+// ---------- อัปเดตแอปอัตโนมัติ ----------
+// เช็กเวอร์ชันใหม่ตอนเปิดแอป/กลับเข้าแอป/ทุก 30 นาที แล้วรีโหลดให้เอง เฉพาะตอนไม่ได้นั่ง
+try{if('serviceWorker' in navigator){
+ const had=!!navigator.serviceWorker.controller;
+ let pending=false,reloaded=false;
+ const idle=()=>!(typeof run!=='undefined'&&run);
+ const reloadIfReady=()=>{if(pending&&!reloaded&&idle()){reloaded=true;log('มีเวอร์ชันใหม่ รีโหลดแอป');setTimeout(()=>location.reload(),300)}};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){pending=true;log('พบเวอร์ชันใหม่');reloadIfReady()}});
+ setInterval(reloadIfReady,5000);
+ const check=()=>{try{navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})}catch(e){}};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ setInterval(check,30*60*1000);
+ check();
+}}catch(e){}
+
 try{$('go').addEventListener('click',()=>{if(normalRun()){log('เริ่มนั่ง');snap()}})}catch(e){}
 try{restore()}catch(e){log('restore error '+e.message)}
-log('lockkeep v7 พร้อม');
+log('lockkeep v8 พร้อม');
 })();
